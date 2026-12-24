@@ -131,6 +131,7 @@ jobs:
       - name: Build tunnel extensions with engine
         run: |
           set -e
+          exec > >(tee "$RUNNER_TEMP/extensions.log") 2>&1
           SLICE=$(find Core/Libbox.xcframework -maxdepth 1 -type d -name 'macos*' -exec basename {} \; | sort | head -1)
           echo "macOS slice: $SLICE"
           xcodebuild -project Waypo.xcodeproj -target WaypoTunnelMac -configuration Debug build CODE_SIGNING_ALLOWED=NO \
@@ -144,6 +145,14 @@ jobs:
           xcodebuild -project Waypo.xcodeproj -target WaypoTunnel -configuration Debug -sdk iphonesimulator build CODE_SIGNING_ALLOWED=NO \
             "FRAMEWORK_SEARCH_PATHS=\$(SRCROOT)/Core/Libbox.xcframework/$SIM_SLICE" \
             "OTHER_LDFLAGS=-F\$(SRCROOT)/Core/Libbox.xcframework/$SIM_SLICE -framework Libbox"
+
+      # Raw step logs are not readable everywhere; annotations are.
+      - name: Report extension build errors
+        if: failure()
+        run: |
+          grep -haE 'error: |error\[|Undefined symbol|ld: |clang: error|The following build commands failed' \
+            "$RUNNER_TEMP/extensions.log" 2>/dev/null | sort -u | head -10 \
+            | while IFS= read -r line; do echo "::error::$line"; done
 
       - name: Data-path self-test
         run: |
