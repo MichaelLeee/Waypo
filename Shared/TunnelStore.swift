@@ -37,9 +37,11 @@ struct TunnelStore {
     /// Loads the profile set, migrating a legacy single configuration into a
     /// "Default" profile on first read so nothing the user configured is lost.
     func loadProfileSet() -> ProfileSet {
-        if let data = defaults?.data(forKey: Keys.profiles),
-           let set = try? JSONDecoder().decode(ProfileSet.self, from: data),
-           set.activeProfile != nil, !set.profiles.isEmpty {
+        if var set = storedProfileSet() {
+            // A dangling selection is repairable; the profiles are intact.
+            if set.activeProfile == nil {
+                set.activeProfileID = set.profiles[0].id
+            }
             return set
         }
         let migrated = TunnelProfile(name: "Default", configuration: loadConfiguration())
@@ -50,11 +52,36 @@ struct TunnelStore {
         guard set.activeProfile != nil else {
             throw NSError(domain: "Waypo", code: 2, userInfo: [NSLocalizedDescriptionKey: "profile set has no active profile"])
         }
+        // `load` falls back to a default when it cannot read what is stored.
+        // Writing that fallback back would destroy the user's data.
+        guard !hasUnreadableData else {
+            throw NSError(domain: "Waypo", code: 3, userInfo: [NSLocalizedDescriptionKey:
+                "Saved profiles could not be read, so changes are not being saved."])
+        }
         let data = try JSONEncoder().encode(set)
         defaults?.set(data, forKey: Keys.profiles)
         // The provider extension still reads the single-configuration key;
         // mirror the active profile into it so the tunnel path is unchanged.
         try saveConfiguration(set.activeProfile!.configuration)
+    }
+
+    /// The persisted profile set, or nil when absent, unreadable, or empty.
+    private func storedProfileSet() -> ProfileSet? {
+        guard let data = defaults?.data(forKey: Keys.profiles),
+              let set = try? JSONDecoder().decode(ProfileSet.self, from: data),
+              !set.profiles.isEmpty
+        else { return nil }
+        return set
+    }
+
+    /// True when something is stored but cannot be read back. Before the first
+    /// profile save, the legacy single configuration is what has to be kept.
+    private var hasUnreadableData: Bool {
+        if defaults?.data(forKey: Keys.profiles) != nil {
+            return storedProfileSet() == nil
+        }
+        guard let legacy = defaults?.data(forKey: Keys.configuration) else { return false }
+        return (try? JSONDecoder().decode(TunnelConfiguration.self, from: legacy)) == nil
     }
 
     /// Also mirrors the configuration to a plain JSON file under the user's
