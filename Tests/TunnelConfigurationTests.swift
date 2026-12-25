@@ -145,6 +145,40 @@ struct TunnelConfigurationTests {
         #expect(set.activeProfile?.configuration == config)
     }
 
+    @Test(arguments: ["tunnelProfiles", "tunnelConfiguration"])
+    @MainActor
+    func unreadableStoredDataIsNotOverwritten(key: String) throws {
+        let suite = "test.waypo.store.unreadable.\(key)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bad = Data("{not json".utf8)
+        defaults.set(bad, forKey: key)
+
+        let controller = TunnelController(store: TunnelStore(suiteName: suite))
+        controller.reloadProfiles()
+        controller.addServer(TunnelServer(name: "x", host: "example.com", port: 443))
+
+        #expect(defaults.data(forKey: key) == bad)
+        #expect(controller.lastError != nil)
+    }
+
+    @Test
+    func danglingSelectionKeepsProfiles() throws {
+        let suite = "test.waypo.store.dangling"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let home = TunnelProfile(name: "Home")
+        let set = ProfileSet(profiles: [home], activeProfileID: UUID())
+        defaults.set(try JSONEncoder().encode(set), forKey: "tunnelProfiles")
+
+        let loaded = TunnelStore(suiteName: suite).loadProfileSet()
+
+        #expect(loaded.profiles == [home])
+        #expect(loaded.activeProfileID == home.id)
+    }
+
     @Test
     @MainActor
     func controllerSwitchesAndPersistsProfiles() throws {
