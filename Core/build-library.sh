@@ -5,7 +5,8 @@
 set -eu
 
 : "${CORE_REPO_URL:?Set CORE_REPO_URL to the engine source repository URL}"
-CORE_REF="${CORE_REF:-testing}"
+# Pinned to a commit: a moving branch can change the build layout under us.
+CORE_REF="${CORE_REF:-4566ef0890e0cde8448000e8aa3223fb286daa94}"
 CORE_DIR="${CORE_DIR:-$PWD/.core-src}"
 OUT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT_FRAMEWORK="$OUT_DIR/Libbox.xcframework"
@@ -46,7 +47,10 @@ if [ -d "$CORE_DIR" ]; then
     echo "Using existing checkout at $CORE_DIR"
 else
     echo "Cloning engine source ($CORE_REF)..."
-    step git clone --depth 1 --branch "$CORE_REF" "$CORE_REPO_URL" "$CORE_DIR"
+    # clone --branch cannot take a commit id, so fetch the ref directly.
+    step git init -q "$CORE_DIR"
+    step git -C "$CORE_DIR" fetch -q --depth 1 "$CORE_REPO_URL" "$CORE_REF"
+    step git -C "$CORE_DIR" checkout -q FETCH_HEAD
 fi
 
 cd "$CORE_DIR"

@@ -16,13 +16,15 @@ import Libbox
 @Observable
 final class SystemModeController {
     static let listenerPort = 7219
+    /// One per app: a second window must not undo the first one's settings.
+    static let shared = SystemModeController()
 
     private(set) var isRunning = false
     private(set) var isBusy = false
     private(set) var lastError: String?
     private(set) var traffic: CoreStats?
 
-    private var configuredServices: [String] = []
+    private let proxies = SystemProxySettings(listenerPort: SystemModeController.listenerPort)
 
 #if canImport(Libbox)
     private var engine: LibboxCoreEngine?
@@ -59,8 +61,10 @@ final class SystemModeController {
         // the authorization prompt, roll the engine back so nothing is left
         // half-configured.
         do {
-            configuredServices = try applySystemConfiguration()
+            try proxies.apply()
         } catch {
+            // Undoes a partial apply; a cancelled prompt leaves nothing to undo.
+            try? proxies.restore()
             await newEngine.stop()
             lastError = error.localizedDescription
             return
@@ -75,13 +79,9 @@ final class SystemModeController {
 
     func stop() async {
         guard isRunning else { return }
-        // Settings come first: once the engine is gone nothing is listening,
-        // and leaving them applied would black-hole system traffic.
-        do {
-            try clearSystemConfiguration()
-        } catch {
-            lastError = error.localizedDescription
-        }
+        // Settings come first. If they cannot be restored, keep the engine
+        // running so traffic still flows and Stop can be tried again.
+        guard restoreProxies() else { return }
 #if canImport(Libbox)
         statsTask?.cancel()
         statsTask = nil
@@ -92,6 +92,19 @@ final class SystemModeController {
         traffic = nil
 #endif
         isRunning = false
+    }
+
+    /// Also used at launch, to recover from a crash, and before quitting.
+    @discardableResult
+    func restoreProxies() -> Bool {
+        do {
+            try proxies.restore()
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
     }
 
 #if canImport(Libbox)
@@ -114,11 +127,7 @@ final class SystemModeController {
     /// configuration so apps are not left pointed at a dead listener.
     private func handleUnexpectedStop() async {
         guard isRunning else { return }
-        do {
-            try clearSystemConfiguration()
-        } catch {
-            lastError = error.localizedDescription
-        }
+        restoreProxies()
         statsTask?.cancel()
         statsTask = nil
         eventTask?.cancel()
@@ -136,89 +145,151 @@ final class SystemModeController {
         func writePackets(_ packets: [Data]) async {}
     }
 #endif
+}
 
-    // MARK: - System network configuration
+/// Points the system proxies at the loopback listener and puts them back. What
+/// was there before is saved first, so a later launch can restore it even if
+/// this process crashed.
+struct SystemProxySettings {
+    struct Setting: Codable, Equatable {
+        var enabled = false
+        var server = ""
+        var port = 0
+    }
 
-    private func applySystemConfiguration() throws -> [String] {
-        let services = networkServices()
+    struct Entry: Codable, Equatable {
+        let service: String
+        /// `networksetup` flag suffix: webproxy, securewebproxy, socksfirewallproxy.
+        let kind: String
+        let setting: Setting
+    }
+
+    static let kinds = ["webproxy", "securewebproxy", "socksfirewallproxy"]
+    private static let savedKey = "systemProxySnapshot"
+
+    let listenerPort: Int
+    var defaults: UserDefaults = .standard
+    /// Runs `networksetup` without privileges and returns its output.
+    var read: ([String]) throws -> String = SystemProxySettings.networksetup
+    var runPrivileged: (String) throws -> Void = SystemProxySettings.administrator
+
+    func apply() throws {
+        let services = try listServices().filter { !$0.hasPrefix("*") }
         guard !services.isEmpty else {
             throw SystemModeError("No network services found to configure.")
         }
+        let earlier = savedEntries()
+        var entries: [Entry] = []
         var commands: [String] = []
         for service in services {
-            let name = shellQuoted(service)
-            commands.append("networksetup -setwebproxy \(name) 127.0.0.1 \(Self.listenerPort)")
-            commands.append("networksetup -setsecurewebproxy \(name) 127.0.0.1 \(Self.listenerPort)")
-            commands.append("networksetup -setsocksfirewallproxy \(name) 127.0.0.1 \(Self.listenerPort)")
+            for kind in Self.kinds {
+                var current = try setting(kind, of: service)
+                // Left over from an unrestored session: keep the true original.
+                if isOurs(current) {
+                    current = earlier.first { $0.service == service && $0.kind == kind }?.setting ?? Setting()
+                }
+                entries.append(Entry(service: service, kind: kind, setting: current))
+                commands.append("networksetup -set\(kind) \(quoted(service)) 127.0.0.1 \(listenerPort)")
+            }
         }
+        defaults.set(try JSONEncoder().encode(entries), forKey: Self.savedKey)
         try runPrivileged(commands.joined(separator: " && "))
-        return services
     }
 
-    private func clearSystemConfiguration() throws {
-        guard !configuredServices.isEmpty else { return }
+    /// Restores only the entries that still point at this app, so a cancelled
+    /// or partial apply, or a later change by the user, is left as it is.
+    func restore() throws {
+        let entries = savedEntries()
+        guard !entries.isEmpty else { return }
+        let services = try listServices().map { $0.hasPrefix("*") ? String($0.dropFirst()) : $0 }
         var commands: [String] = []
-        for service in configuredServices {
-            let name = shellQuoted(service)
-            commands.append("networksetup -setwebproxystate \(name) off")
-            commands.append("networksetup -setsecurewebproxystate \(name) off")
-            commands.append("networksetup -setsocksfirewallproxy \(name) off")
+        for entry in entries where services.contains(entry.service) {
+            guard isOurs(try setting(entry.kind, of: entry.service)) else { continue }
+            let name = quoted(entry.service)
+            let old = entry.setting
+            let hasServer = !old.server.isEmpty && old.port > 0
+            if hasServer {
+                commands.append("networksetup -set\(entry.kind) \(name) \(quoted(old.server)) \(old.port)")
+            }
+            if !old.enabled || !hasServer {
+                commands.append("networksetup -set\(entry.kind)state \(name) off")
+            }
         }
-        try runPrivileged(commands.joined(separator: " && "))
-        configuredServices = []
+        if !commands.isEmpty {
+            try runPrivileged(commands.joined(separator: " && "))
+        }
+        defaults.removeObject(forKey: Self.savedKey)
     }
 
-    private func networkServices() -> [String] {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/networksetup")
-        process.arguments = ["-listallnetworkservices"]
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = Pipe()
-        do {
-            try process.run()
-        } catch {
-            return []
-        }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { return [] }
-        return String(decoding: data, as: UTF8.self)
+    private func savedEntries() -> [Entry] {
+        guard let data = defaults.data(forKey: Self.savedKey) else { return [] }
+        return (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
+    }
+
+    private func isOurs(_ setting: Setting) -> Bool {
+        setting.enabled && setting.server == "127.0.0.1" && setting.port == listenerPort
+    }
+
+    private func listServices() throws -> [String] {
+        try read(["-listallnetworkservices"])
             .split(whereSeparator: \.isNewline)
             .dropFirst() // header line
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("*") }
+            .filter { !$0.isEmpty }
+    }
+
+    private func setting(_ kind: String, of service: String) throws -> Setting {
+        var result = Setting()
+        for line in try read(["-get\(kind)", service]).split(whereSeparator: \.isNewline) {
+            let parts = line.split(separator: ":", maxSplits: 1)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 2 else { continue }
+            switch parts[0] {
+            case "Enabled": result.enabled = parts[1] == "Yes"
+            case "Server": result.server = parts[1]
+            case "Port": result.port = Int(parts[1]) ?? 0
+            default: break
+            }
+        }
+        return result
+    }
+
+    /// Single quotes, so the root shell expands nothing inside the value.
+    private func quoted(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    private static func networksetup(_ arguments: [String]) throws -> String {
+        try run("/usr/sbin/networksetup", arguments)
     }
 
     /// Runs a shell command after asking the user for administrator approval.
-    private func runPrivileged(_ command: String) throws {
-        let script = "do shell script \"\(appleScriptEscaped(command))\" with administrator privileges"
+    private static func administrator(_ command: String) throws {
+        let escaped = command
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        _ = try run("/usr/bin/osascript",
+                    ["-e", "do shell script \"\(escaped)\" with administrator privileges"])
+    }
+
+    private static func run(_ path: String, _ arguments: [String]) throws -> String {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script]
-        let errorPipe = Pipe()
-        process.standardOutput = Pipe()
-        process.standardError = errorPipe
-        do {
-            try process.run()
-        } catch {
-            throw SystemModeError(error.localizedDescription)
-        }
-        let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let output = Pipe()
+        let errors = Pipe()
+        process.standardOutput = output
+        process.standardError = errors
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        let errorData = errors.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
             let message = String(decoding: errorData, as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            throw SystemModeError(message.isEmpty ? "The privileged command failed." : message)
+            throw SystemModeError(message.isEmpty ? "The command failed." : message)
         }
-    }
-
-    private func shellQuoted(_ value: String) -> String {
-        "\"\(value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\""
-    }
-
-    private func appleScriptEscaped(_ value: String) -> String {
-        value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return String(decoding: data, as: UTF8.self)
     }
 }
 

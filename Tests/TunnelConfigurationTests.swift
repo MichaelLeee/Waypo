@@ -145,6 +145,40 @@ struct TunnelConfigurationTests {
         #expect(set.activeProfile?.configuration == config)
     }
 
+    @Test(arguments: ["tunnelProfiles", "tunnelConfiguration"])
+    @MainActor
+    func unreadableStoredDataIsNotOverwritten(key: String) throws {
+        let suite = "test.waypo.store.unreadable.\(key)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bad = Data("{not json".utf8)
+        defaults.set(bad, forKey: key)
+
+        let controller = TunnelController(store: TunnelStore(suiteName: suite))
+        controller.reloadProfiles()
+        controller.addServer(TunnelServer(name: "x", host: "example.com", port: 443))
+
+        #expect(defaults.data(forKey: key) == bad)
+        #expect(controller.lastError != nil)
+    }
+
+    @Test
+    func danglingSelectionKeepsProfiles() throws {
+        let suite = "test.waypo.store.dangling"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let home = TunnelProfile(name: "Home")
+        let set = ProfileSet(profiles: [home], activeProfileID: UUID())
+        defaults.set(try JSONEncoder().encode(set), forKey: "tunnelProfiles")
+
+        let loaded = TunnelStore(suiteName: suite).loadProfileSet()
+
+        #expect(loaded.profiles == [home])
+        #expect(loaded.activeProfileID == home.id)
+    }
+
     @Test
     @MainActor
     func controllerSwitchesAndPersistsProfiles() throws {
@@ -965,3 +999,59 @@ extension TunnelConfigurationTests {
         #expect(controller.configuration.servers.isEmpty)
     }
 }
+
+#if os(macOS)
+@Suite
+struct SystemProxySettingsTests {
+    private final class Recorder {
+        var commands: [String] = []
+        var port = 8080
+        var server = "proxy.example.com"
+    }
+
+    private func settings(_ recorder: Recorder, suite: String, service: String) throws -> SystemProxySettings {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        var settings = SystemProxySettings(listenerPort: 7219, defaults: defaults)
+        settings.read = { arguments in
+            arguments == ["-listallnetworkservices"]
+                ? "header\n\(service)\n"
+                : "Enabled: Yes\nServer: \(recorder.server)\nPort: \(recorder.port)\n"
+        }
+        settings.runPrivileged = { recorder.commands.append($0) }
+        return settings
+    }
+
+    @Test
+    func restoreBringsBackThePreviousProxy() throws {
+        let recorder = Recorder()
+        let proxies = try settings(recorder, suite: "test.waypo.proxy.restore", service: "Wi-Fi")
+        try proxies.apply()
+        recorder.server = "127.0.0.1"
+        recorder.port = 7219
+        try proxies.restore()
+
+        #expect(recorder.commands.last?.contains("-setwebproxy 'Wi-Fi' 'proxy.example.com' 8080") == true)
+    }
+
+    @Test
+    func cancelledApplyNeedsNoSecondPrompt() throws {
+        let recorder = Recorder()
+        let proxies = try settings(recorder, suite: "test.waypo.proxy.cancel", service: "Wi-Fi")
+        try proxies.apply()
+        // The settings never changed, as after a cancelled prompt.
+        try proxies.restore()
+
+        #expect(recorder.commands.count == 1)
+    }
+
+    @Test
+    func serviceNamesAreNotExpandedByTheShell() throws {
+        let recorder = Recorder()
+        let proxies = try settings(recorder, suite: "test.waypo.proxy.quoting", service: "a'$(id)")
+        try proxies.apply()
+
+        #expect(recorder.commands.first?.contains(#"'a'\''$(id)'"#) == true)
+    }
+}
+#endif
