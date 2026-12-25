@@ -18,7 +18,7 @@ struct ServerListView: View {
     @State private var showingNewProfile = false
     @State private var newProfileName = ""
 #if os(macOS)
-    @State private var systemMode = SystemModeController()
+    @State private var systemMode = SystemModeController.shared
 #endif
 
     var body: some View {
