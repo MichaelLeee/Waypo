@@ -6,7 +6,7 @@ set -eu
 
 : "${CORE_REPO_URL:?Set CORE_REPO_URL to the engine source repository URL}"
 # Pinned to a commit: a moving branch can change the build layout under us.
-CORE_REF="${CORE_REF:-b7eb49bb87903ff494df732a55b8e1cf137f7559}"
+CORE_REF="${CORE_REF:-2950ce9ecc8d3001e1e30ec6c68cb262fe08990b}"
 CORE_DIR="${CORE_DIR:-$PWD/.core-src}"
 OUT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT_FRAMEWORK="$OUT_DIR/Libbox.xcframework"
