@@ -100,8 +100,12 @@ final class TunnelController {
             let manager = try await loadOrCreateManager()
             switch manager.connection.status {
             case .connected, .connecting, .reasserting:
+                // Otherwise the on-demand rule reconnects at once. The rule
+                // itself stays, so the user's preference is remembered.
+                try await setOnDemandActive(false, on: manager)
                 manager.connection.stopVPNTunnel()
             case .disconnected, .invalid:
+                try await setOnDemandActive(manager.onDemandRules?.isEmpty == false, on: manager)
                 try manager.connection.startVPNTunnel()
             default:
                 break
@@ -109,6 +113,13 @@ final class TunnelController {
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    private func setOnDemandActive(_ active: Bool, on manager: NETunnelProviderManager) async throws {
+        guard manager.isOnDemandEnabled != active else { return }
+        manager.isOnDemandEnabled = active
+        try await manager.saveToPreferences()
+        try await manager.loadFromPreferences()
     }
 
     /// Connect On Demand keeps the tunnel up across app restarts, network
