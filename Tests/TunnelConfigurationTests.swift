@@ -1127,6 +1127,7 @@ struct SecretStorageTests {
         let saved = defaults.data(forKey: "tunnelProfiles")
         vault.items = [:]
 
+        #expect(throws: (any Error).self) { try store.loadConfigurationForTunnel() }
         #expect(throws: (any Error).self) { try store.saveProfileSet(makeSet(password: "new")) }
         #expect(defaults.data(forKey: "tunnelProfiles") == saved)
     }

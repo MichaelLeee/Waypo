@@ -102,7 +102,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 #endif
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
-        let config = TunnelStore().loadConfiguration()
+        let config: TunnelConfiguration
+        do {
+            config = try TunnelStore().loadConfigurationForTunnel()
+        } catch {
+            logger.error("start refused: \(error.localizedDescription, privacy: .public)")
+            TunnelStore().saveStatusMirror(NEVPNStatus.disconnected.rawValue)
+            WidgetCenter.shared.reloadAllTimelines()
+            completionHandler(error)
+            return
+        }
         let completion = CompletionHandler(completionHandler)
         let logger = self.logger
         memorySampler.start()

@@ -31,6 +31,17 @@ struct TunnelStore {
         return config
     }
 
+    /// For the tunnel. Falling back to the placeholder there would report a
+    /// connection that bypasses the user's server, so unreadable data throws.
+    func loadConfigurationForTunnel() throws -> TunnelConfiguration {
+        guard defaults?.data(forKey: Keys.configuration) != nil else { return .default }
+        guard let data = storedData(forKey: Keys.configuration) else {
+            throw NSError(domain: "Waypo", code: 4, userInfo: [NSLocalizedDescriptionKey:
+                "The saved configuration or its credentials could not be read."])
+        }
+        return try JSONDecoder().decode(TunnelConfiguration.self, from: data)
+    }
+
     func saveConfiguration(_ config: TunnelConfiguration) throws {
         let data = SecretSealer(store: secrets).seal(try JSONEncoder().encode(config))
         defaults?.set(data, forKey: Keys.configuration)
