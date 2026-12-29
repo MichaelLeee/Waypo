@@ -12,3 +12,8 @@ xcshareddata/xcscmproof.xcscmproof
 .swiftpm
 .build/
 netrc
+
+# Engine source checkout and built library
+Core/.core-src/
+.core-src/
+Core/Libbox.xcframework/
