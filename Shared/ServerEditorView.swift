@@ -37,9 +37,11 @@ struct ServerEditorView: View {
                         }
                     }
                     if draft.transport == "shadowsocks" || draft.transport == "shadowtls" {
-                        TextField("Cipher", text: optionalString($draft.cipher))
-                            .autocorrectionDisabled()
-
+                        Picker("Method", selection: methodBinding) {
+                            ForEach(methods, id: \.self) { method in
+                                Text(method.isEmpty ? "Choose…" : method).tag(method)
+                            }
+                        }
                     }
                     if draft.transport == "vmess" {
                         TextField("Encryption", text: optionalString($draft.cipher))
@@ -138,6 +140,10 @@ struct ServerEditorView: View {
                     }
                 }
             }
+            .formStyle(.grouped)
+#if os(macOS)
+            .frame(minWidth: 480, minHeight: 520)
+#endif
             .onChange(of: draft.transport) { _, newValue in
                 // These transports cannot exist without TLS.
                 if newValue == "hysteria2" || newValue == "tuic" || newValue == "anytls" {
@@ -218,10 +224,26 @@ struct ServerEditorView: View {
 
     private var credentialsTitle: String {
         switch draft.transport {
-        case "trojan", "hysteria2", "tuic", "anytls": "Password"
+        case "shadowsocks", "trojan", "hysteria2", "tuic", "anytls": "Password"
+        case "vless", "vmess": "UUID"
         case "shadowtls": "Inner Password"
         default: "Credentials"
         }
+    }
+
+    private var methodBinding: Binding<String> {
+        optionalString($draft.cipher)
+    }
+
+    /// The common methods, plus whatever an imported server already uses.
+    private var methods: [String] {
+        let common = [
+            "", "aes-128-gcm", "aes-256-gcm", "chacha20-ietf-poly1305",
+            "xchacha20-ietf-poly1305", "2022-blake3-aes-128-gcm",
+            "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305",
+        ]
+        let current = draft.cipher ?? ""
+        return common.contains(current) ? common : common + [current]
     }
 
     private var shadowTLSVersionBinding: Binding<Int> {

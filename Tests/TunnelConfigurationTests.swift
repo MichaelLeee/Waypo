@@ -1132,3 +1132,35 @@ struct SecretStorageTests {
         #expect(defaults.data(forKey: "tunnelProfiles") == saved)
     }
 }
+
+@Suite
+struct OutboundJSONTests {
+    private let entry = #"""
+        "method": "aes-256-gcm",
+        "password": "secret",
+        "server": "192.0.2.1",
+        "server_port": 19999,
+        "tag": "example",
+        "type": "shadowsocks"
+        """#
+
+    @Test
+    func pastedEntryFillsTheServerFields() throws {
+        let server = try #require(ServerImport.parse(entry).first)
+
+        #expect(server.name == "example")
+        #expect(server.host == "192.0.2.1")
+        #expect(server.port == 19999)
+        #expect(server.cipher == "aes-256-gcm")
+        #expect(server.credentials == "secret")
+    }
+
+    @Test
+    func documentSkipsGroupsAndImportsServers() throws {
+        let text = #"{"outbounds": [{"type": "selector", "tag": "select"}, {\#(entry)}]}"#
+
+        let result = try #require(ConfigurationImport.parse(text))
+
+        #expect(result.configuration.servers.map(\.name) == ["example"])
+    }
+}

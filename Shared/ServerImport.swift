@@ -24,6 +24,9 @@ struct SkippedProxy: Hashable, Sendable {
 /// anytls — plus wg-quick configuration text and the community YAML format.
 enum ServerImport {
     static func parse(_ text: String) -> [TunnelServer] {
+        if let entry = OutboundJSON.object(text), entry["server"] != nil {
+            return parseProxies([OutboundJSON.proxy(entry)]).servers
+        }
         if text.contains("[Interface]"), let conf = parseWireGuardConf(text) {
             return [conf]
         }
@@ -542,5 +545,69 @@ enum ServerImport {
         if let number = json[key] as? NSNumber { return number.boolValue }
         if let text = json[key] as? String { return ["true", "1", "yes"].contains(text.lowercased()) }
         return false
+    }
+}
+
+/// Reads the JSON `outbounds` format by translating each entry into the keys
+/// `ServerImport.parseProxies` already understands.
+enum OutboundJSON {
+    static let serverTypes: Set<String> = [
+        "shadowsocks", "vmess", "vless", "trojan", "hysteria2", "tuic", "anytls",
+    ]
+    /// Public lists run to thousands of entries, more than the tunnel can hold.
+    static let limit = 200
+
+    /// A whole document, one entry, or one entry pasted without its braces.
+    static func object(_ text: String) -> [String: Any]? {
+        var json = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if json.hasPrefix("\"") {
+            json = "{" + json.trimmingCharacters(in: CharacterSet(charactersIn: ",")) + "}"
+        }
+        guard json.hasPrefix("{") else { return nil }
+        return (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
+    }
+
+    static func proxy(_ entry: [String: Any]) -> [String: Any] {
+        var result: [String: Any] = [:]
+        let names = [
+            "type": "type", "tag": "name", "server": "server", "server_port": "port",
+            "method": "cipher", "security": "cipher", "password": "password", "uuid": "uuid",
+            "alter_id": "alterId", "flow": "flow", "congestion_control": "congestion-controller",
+        ]
+        for (from, to) in names {
+            result[to] = entry[from]
+        }
+        if let tls = entry["tls"] as? [String: Any], tls["enabled"] as? Bool == true {
+            result["tls"] = true
+            result["sni"] = tls["server_name"]
+            result["skip-cert-verify"] = tls["insecure"]
+            result["alpn"] = tls["alpn"]
+            if let reality = tls["reality"] as? [String: Any], reality["enabled"] as? Bool == true {
+                var options: [String: Any] = [:]
+                options["public-key"] = reality["public_key"]
+                options["short-id"] = reality["short_id"]
+                result["reality-opts"] = options
+            }
+        }
+        if let obfs = entry["obfs"] as? [String: Any] {
+            result["obfs"] = obfs["type"]
+            result["obfs-password"] = obfs["password"]
+        }
+        if let transport = entry["transport"] as? [String: Any], let kind = transport["type"] as? String {
+            if kind == "ws" || kind == "grpc" {
+                result["network"] = kind
+                var ws: [String: Any] = [:]
+                ws["path"] = transport["path"]
+                ws["headers"] = transport["headers"]
+                result["ws-opts"] = ws
+                var grpc: [String: Any] = [:]
+                grpc["grpc-service-name"] = transport["service_name"]
+                result["grpc-opts"] = grpc
+            } else {
+                // Reported as unsupported rather than silently run over TCP.
+                result["type"] = "\(entry["type"] ?? "unknown") over \(kind)"
+            }
+        }
+        return result
     }
 }

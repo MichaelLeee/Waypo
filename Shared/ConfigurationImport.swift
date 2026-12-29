@@ -36,6 +36,18 @@ enum ConfigurationImport {
     }
 
     static func parse(_ text: String) -> ConfigurationImportResult? {
+        if let outbounds = OutboundJSON.object(text)?["outbounds"] as? [[String: Any]] {
+            let servers = outbounds.filter { OutboundJSON.serverTypes.contains($0["type"] as? String ?? "") }
+            var result = parse(document: [
+                "proxies": servers.prefix(OutboundJSON.limit).map(OutboundJSON.proxy),
+            ])
+            if servers.count > OutboundJSON.limit {
+                result.report.notices.append(ImportNotice(
+                    severity: .warning, section: .servers,
+                    detail: "The document lists \(servers.count) servers; only the first \(OutboundJSON.limit) were imported."))
+            }
+            return result
+        }
         guard let document = SubscriptionYAML.parseDocument(text),
               !recognizedKeys.isDisjoint(with: document.keys)
         else { return nil }
