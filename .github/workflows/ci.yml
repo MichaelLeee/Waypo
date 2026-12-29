@@ -3,7 +3,11 @@ name: CI
 on:
   push:
     branches: [main, dev]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
 
 # A newer push makes the older run pointless.
 concurrency:
@@ -12,6 +16,8 @@ concurrency:
 
 jobs:
   macos:
+    # A dev pull request's commits were already tested by the dev push.
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +89,7 @@ jobs:
           done < failures.txt
 
   engine:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
