@@ -1055,3 +1055,79 @@ struct SystemProxySettingsTests {
     }
 }
 #endif
+
+@Suite
+struct SecretStorageTests {
+    private final class Vault: SecretStore {
+        var items: [String: Data] = [:]
+        var fails = false
+
+        func write(_ data: Data, for reference: String) throws {
+            if fails { throw CocoaError(.fileWriteUnknown) }
+            items[reference] = data
+        }
+
+        func read(_ reference: String) -> Data? { items[reference] }
+        func remove(_ reference: String) { items[reference] = nil }
+    }
+
+    private func makeSet(password: String) -> ProfileSet {
+        let server = TunnelServer(name: "a", host: "example.com", port: 443, credentials: password)
+        var configuration = TunnelConfiguration.empty
+        configuration.servers = [server]
+        let profile = TunnelProfile(name: "Home", configuration: configuration)
+        return ProfileSet(profiles: [profile], activeProfileID: profile.id)
+    }
+
+    private func defaults(_ suite: String) throws -> UserDefaults {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
+    }
+
+    private func text(_ defaults: UserDefaults) -> String {
+        String(decoding: defaults.data(forKey: "tunnelProfiles") ?? Data(), as: UTF8.self)
+    }
+
+    @Test
+    func secretsLeaveDefaultsAndComeBack() throws {
+        let suite = "test.waypo.secrets.roundtrip"
+        let defaults = try defaults(suite)
+        let vault = Vault()
+        let store = TunnelStore(suiteName: suite, secrets: vault)
+
+        try store.saveProfileSet(makeSet(password: "hunter2"))
+
+        #expect(!text(defaults).contains("hunter2"))
+        #expect(store.loadProfileSet().activeProfile?.configuration.servers.first?.credentials == "hunter2")
+
+        try store.saveProfileSet(makeSet(password: "changed"))
+        #expect(vault.items.count == 1)
+    }
+
+    @Test
+    func unavailableKeychainKeepsTheSecret() throws {
+        let suite = "test.waypo.secrets.fallback"
+        let defaults = try defaults(suite)
+        let vault = Vault()
+        vault.fails = true
+
+        try TunnelStore(suiteName: suite, secrets: vault).saveProfileSet(makeSet(password: "hunter2"))
+
+        #expect(text(defaults).contains("hunter2"))
+    }
+
+    @Test
+    func missingSecretBlocksSaving() throws {
+        let suite = "test.waypo.secrets.missing"
+        let defaults = try defaults(suite)
+        let vault = Vault()
+        let store = TunnelStore(suiteName: suite, secrets: vault)
+        try store.saveProfileSet(makeSet(password: "hunter2"))
+        let saved = defaults.data(forKey: "tunnelProfiles")
+        vault.items = [:]
+
+        #expect(throws: (any Error).self) { try store.saveProfileSet(makeSet(password: "new")) }
+        #expect(defaults.data(forKey: "tunnelProfiles") == saved)
+    }
+}

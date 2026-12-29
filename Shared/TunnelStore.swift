@@ -1,4 +1,6 @@
+import CryptoKit
 import Foundation
+import Security
 
 /// Persists tunnel configuration in the App Group container so both the app
 /// and the packet tunnel extension read the same source of truth.
@@ -7,8 +9,11 @@ struct TunnelStore {
 
     private let suiteName: String
 
-    init(suiteName: String = TunnelStore.appGroupID) {
+    private let secrets: any SecretStore
+
+    init(suiteName: String = TunnelStore.appGroupID, secrets: any SecretStore = KeychainSecretStore()) {
         self.suiteName = suiteName
+        self.secrets = secrets
     }
 
     private var defaults: UserDefaults? {
@@ -18,7 +23,7 @@ struct TunnelStore {
     // MARK: - Active configuration (what the provider extension reads)
 
     func loadConfiguration() -> TunnelConfiguration {
-        guard let data = defaults?.data(forKey: Keys.configuration),
+        guard let data = storedData(forKey: Keys.configuration),
               let config = try? JSONDecoder().decode(TunnelConfiguration.self, from: data)
         else {
             return .default
@@ -27,7 +32,7 @@ struct TunnelStore {
     }
 
     func saveConfiguration(_ config: TunnelConfiguration) throws {
-        let data = try JSONEncoder().encode(config)
+        let data = SecretSealer(store: secrets).seal(try JSONEncoder().encode(config))
         defaults?.set(data, forKey: Keys.configuration)
         try writeMirror(data)
     }
@@ -58,16 +63,34 @@ struct TunnelStore {
             throw NSError(domain: "Waypo", code: 3, userInfo: [NSLocalizedDescriptionKey:
                 "Saved profiles could not be read, so changes are not being saved."])
         }
-        let data = try JSONEncoder().encode(set)
+        let oldReferences = storedReferences()
+        let data = SecretSealer(store: secrets).seal(try JSONEncoder().encode(set))
         defaults?.set(data, forKey: Keys.profiles)
         // The provider extension still reads the single-configuration key;
         // mirror the active profile into it so the tunnel path is unchanged.
         try saveConfiguration(set.activeProfile!.configuration)
+        // Drop secrets that nothing refers to any more.
+        for reference in oldReferences.subtracting(storedReferences()) {
+            secrets.remove(reference)
+        }
+    }
+
+    /// Stored JSON with its secrets put back; nil when absent or a secret is missing.
+    private func storedData(forKey key: String) -> Data? {
+        defaults?.data(forKey: key).flatMap { SecretSealer(store: secrets).unseal($0) }
+    }
+
+    private func storedReferences() -> Set<String> {
+        [Keys.profiles, Keys.configuration].reduce(into: Set<String>()) { result, key in
+            if let data = defaults?.data(forKey: key) {
+                result.formUnion(SecretSealer.references(in: data))
+            }
+        }
     }
 
     /// The persisted profile set, or nil when absent, unreadable, or empty.
     private func storedProfileSet() -> ProfileSet? {
-        guard let data = defaults?.data(forKey: Keys.profiles),
+        guard let data = storedData(forKey: Keys.profiles),
               let set = try? JSONDecoder().decode(ProfileSet.self, from: data),
               !set.profiles.isEmpty
         else { return nil }
@@ -80,7 +103,8 @@ struct TunnelStore {
         if defaults?.data(forKey: Keys.profiles) != nil {
             return storedProfileSet() == nil
         }
-        guard let legacy = defaults?.data(forKey: Keys.configuration) else { return false }
+        guard defaults?.data(forKey: Keys.configuration) != nil else { return false }
+        guard let legacy = storedData(forKey: Keys.configuration) else { return true }
         return (try? JSONDecoder().decode(TunnelConfiguration.self, from: legacy)) == nil
     }
 
@@ -117,5 +141,115 @@ struct TunnelStore {
         static let configuration = "tunnelConfiguration"
         static let profiles = "tunnelProfiles"
         static let statusMirror = "tunnelStatusMirror"
+    }
+}
+
+// MARK: - Secrets
+
+protocol SecretStore {
+    func write(_ data: Data, for reference: String) throws
+    func read(_ reference: String) -> Data?
+    func remove(_ reference: String)
+}
+
+/// Keychain items shared with the extensions through the App Group.
+struct KeychainSecretStore: SecretStore {
+    private func query(_ reference: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "org.waypo.secrets",
+            kSecAttrAccount as String: reference,
+            kSecAttrAccessGroup as String: TunnelStore.appGroupID,
+            kSecUseDataProtectionKeychain as String: true,
+        ]
+    }
+
+    func write(_ data: Data, for reference: String) throws {
+        var item = query(reference)
+        item[kSecValueData as String] = data
+        // The tunnel can be started on demand while the device is locked.
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        let status = SecItemAdd(item as CFDictionary, nil)
+        // The reference is a hash of the content, so a duplicate is identical.
+        guard status == errSecSuccess || status == errSecDuplicateItem else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
+
+    func read(_ reference: String) -> Data? {
+        var request = query(reference)
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? Data
+    }
+
+    func remove(_ reference: String) {
+        SecItemDelete(query(reference) as CFDictionary)
+    }
+}
+
+/// Moves server secrets out of encoded JSON and back again.
+struct SecretSealer {
+    static let secretKeys = ["credentials", "uuid", "obfsPassword", "wgPrivateKey",
+                             "wgPresharedKey", "shadowTLSPassword"]
+    private static let referenceKey = "secretRef"
+
+    let store: any SecretStore
+
+    /// Returns the input unchanged if any secret cannot be stored.
+    func seal(_ data: Data) -> Data {
+        (try? transform(data) { server in
+            var found: [String: Any] = [:]
+            for key in Self.secretKeys {
+                found[key] = server.removeValue(forKey: key)
+            }
+            guard !found.isEmpty else { return }
+            let secret = try JSONSerialization.data(withJSONObject: found, options: .sortedKeys)
+            let reference = SHA256.hash(data: secret).map { String(format: "%02x", $0) }.joined()
+            try store.write(secret, for: reference)
+            server[Self.referenceKey] = reference
+        }) ?? data
+    }
+
+    /// Nil when a referenced secret is unavailable.
+    func unseal(_ data: Data) -> Data? {
+        try? transform(data) { server in
+            guard let reference = server[Self.referenceKey] as? String else { return }
+            guard let secret = store.read(reference),
+                  let found = try JSONSerialization.jsonObject(with: secret) as? [String: Any]
+            else { throw CocoaError(.fileReadUnknown) }
+            server.merge(found) { _, stored in stored }
+            server[Self.referenceKey] = nil
+        }
+    }
+
+    static func references(in data: Data) -> Set<String> {
+        var result: Set<String> = []
+        _ = try? SecretSealer(store: KeychainSecretStore()).transform(data) { server in
+            if let reference = server[referenceKey] as? String {
+                result.insert(reference)
+            }
+        }
+        return result
+    }
+
+    /// Applies `body` to every JSON object that describes a server.
+    private func transform(_ data: Data, _ body: (inout [String: Any]) throws -> Void) throws -> Data {
+        func visit(_ value: Any) throws -> Any {
+            if let array = value as? [Any] {
+                return try array.map(visit)
+            }
+            guard var object = value as? [String: Any] else { return value }
+            for (key, child) in object {
+                object[key] = try visit(child)
+            }
+            if object["host"] != nil, object["port"] != nil {
+                try body(&object)
+            }
+            return object
+        }
+        let json = try JSONSerialization.jsonObject(with: data)
+        return try JSONSerialization.data(withJSONObject: try visit(json))
     }
 }
