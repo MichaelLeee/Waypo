@@ -20,9 +20,6 @@ struct ServerListView: View {
     @State private var showingScripts = false
     @State private var showingNewProfile = false
     @State private var newProfileName = ""
-#if os(macOS)
-    @State private var systemMode = SystemModeController.shared
-#endif
 
     var body: some View {
         Group {
@@ -74,7 +71,7 @@ struct ServerListView: View {
     private var list: some View {
         content
 #if os(macOS)
-            .toolbar { profileToolbar; systemModeToolbar; toolbarContent }
+            .toolbar { profileToolbar; toolbarContent }
 #else
             .navigationTitle("Servers")
             .toolbar { profileToolbar; toolbarContent }
@@ -115,9 +112,6 @@ struct ServerListView: View {
                 rows
             }
             .listStyle(.sidebar)
-            .safeAreaInset(edge: .bottom) {
-                systemModeFooter
-            }
 #else
             List {
                 if showsConnectionRow {
@@ -253,65 +247,6 @@ struct ServerListView: View {
         }
     }
 
-#if os(macOS)
-    private var systemModeToolbar: some ToolbarContent {
-        ToolbarItem {
-            Button {
-                systemMode.toggle(configuration: controller.configuration)
-            } label: {
-                if systemMode.isRunning {
-                    Label("Stop System Mode", systemImage: "stop.circle")
-                } else {
-                    Label("System Mode", systemImage: "globe")
-                }
-            }
-            .disabled(systemMode.isBusy || controller.configuration.servers.isEmpty)
-        }
-    }
-
-    private var systemModeFooter: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(systemMode.isRunning ? Palette.positive : Palette.neutral)
-                    .frame(width: 8, height: 8)
-                Text(systemMode.isRunning
-                     ? "Connected · \(controller.configuration.servers.first?.name ?? "")"
-                     : "Not connected")
-                    .lineLimit(1)
-                Spacer()
-                Button(systemMode.isRunning ? "Stop" : "Start") {
-                    systemMode.toggle(configuration: controller.configuration)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(systemMode.isBusy)
-            }
-            if let error = systemMode.lastError {
-                ErrorText(error, alignment: .leading)
-                Text(hint(for: error))
-                    .font(.footnote)
-                    .foregroundStyle(Palette.neutral)
-            } else if systemMode.isRunning, let traffic = systemMode.traffic {
-                Text("\(byteCount(traffic.bytesIn)) in · \(byteCount(traffic.bytesOut)) out")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(Palette.neutral)
-            }
-        }
-        .padding(10)
-        .background(.bar)
-    }
-
-    private func hint(for error: String) -> String {
-        if error.contains("engine library") { return "Rebuild the app with the engine linked." }
-        if error.contains("-128") { return "The admin prompt was cancelled. Try again and approve it." }
-        return "Check the server's address, password and method, or try another server."
-    }
-
-    private func byteCount(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .binary)
-    }
-#endif
-
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup {
             Toggle(isOn: $sortByLatency) {
@@ -373,15 +308,6 @@ struct ServerListView: View {
                 Label("Test Latency", systemImage: "antenna.radiowaves.left.and.right")
             }
             .disabled(controller.isTestingLatency)
-            Button {
-                if let id = selection,
-                   let server = controller.configuration.servers.first(where: { $0.id == id }) {
-                    editingServer = server
-                }
-            } label: {
-                Label("Edit", systemImage: "pencil")
-            }
-            .disabled(selection == nil)
         }
     }
 

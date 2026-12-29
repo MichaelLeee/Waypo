@@ -170,7 +170,7 @@ enum TransportStyle {
         case "trojan": "shield"
         case "vless": "bolt"
         case "vmess": "envelope"
-        case "shadowsocks": "eye.slash"
+        case "shadowsocks": "lock.shield"
         case "hysteria2": "wind"
         case "tuic": "drop"
         case "anytls": "lock"

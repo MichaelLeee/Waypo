@@ -24,7 +24,7 @@ struct ContentView: View {
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260)
                     .navigationTitle("Waypo")
             } detail: {
-                ConnectionCard(controller: controller)
+                HomeView(controller: controller)
             }
 #else
             ServerListView(controller: controller, service: service, selection: $selection,
@@ -51,3 +51,83 @@ struct ContentView: View {
         }
     }
 }
+
+#if os(macOS)
+/// The Mac's one place to connect. System proxy needs no paid membership;
+/// the VPN tunnel does.
+struct HomeView: View {
+    var controller: TunnelController
+    @State private var systemMode = SystemModeController.shared
+    @AppStorage("macConnectionMode") private var mode = "proxy"
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Picker("Mode", selection: $mode) {
+                Text("System Proxy").tag("proxy")
+                Text("VPN").tag("vpn")
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 260)
+            // Keep Stop reachable while the proxy is on.
+            .disabled(systemMode.isRunning)
+
+            if mode == "vpn" {
+                Text("VPN mode needs a paid Apple Developer membership.")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.neutral)
+                ConnectionCard(controller: controller)
+            } else {
+                proxy
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var proxy: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: systemMode.isRunning ? "checkmark.shield.fill" : "shield")
+                .font(.system(size: 56))
+                .foregroundStyle(systemMode.isRunning ? Palette.positive : Palette.neutral)
+            Text(systemMode.isRunning ? "Connected" : "Not connected")
+                .font(.title2.bold())
+            if let server = controller.configuration.servers.first {
+                Text(verbatim: "\(server.name) · \(server.host):\(server.port)")
+                    .foregroundStyle(Palette.neutral)
+            } else {
+                Text("Add or import a server to begin.")
+                    .foregroundStyle(Palette.neutral)
+            }
+            Button(systemMode.isRunning ? "Stop" : "Start") {
+                systemMode.toggle(configuration: controller.configuration)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(systemMode.isBusy || controller.configuration.servers.isEmpty)
+            if let error = systemMode.lastError {
+                ErrorText(error, alignment: .center)
+                Text(hint(for: error))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.neutral)
+            } else if systemMode.isRunning, let traffic = systemMode.traffic {
+                Text("\(bytes(traffic.bytesIn)) in · \(bytes(traffic.bytesOut)) out")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(Palette.neutral)
+            }
+            Spacer()
+        }
+    }
+
+    private func hint(for error: String) -> String {
+        if error.contains("engine library") { return "Rebuild the app with the engine linked." }
+        if error.contains("-128") { return "The admin prompt was cancelled. Try again and approve it." }
+        return "Check the server's address, password and method, or try another server."
+    }
+
+    private func bytes(_ count: UInt64) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .binary)
+    }
+}
+#endif
