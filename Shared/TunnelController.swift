@@ -573,7 +573,8 @@ final class TunnelController {
                                     for: profileID)
             return
         }
-        profiles[index].configuration = parsed.configuration
+        let merged = Self.merge(parsed.configuration, into: profiles[index].configuration)
+        profiles[index].configuration = merged
         profiles[index].subscription?.lastUpdated = now
         profiles[index].subscription?.lastError = nil
         // A source that stops reporting account usage is no reason to forget
@@ -582,9 +583,70 @@ final class TunnelController {
             profiles[index].subscription?.userInfo = userInfo
         }
         if activeProfileID == profileID {
-            configuration = parsed.configuration
+            configuration = merged
         }
         save()
+    }
+
+    /// A refresh replaces the server list but keeps identities, the selected
+    /// server, and any local settings the source says nothing about.
+    static func merge(_ fetched: TunnelConfiguration, into old: TunnelConfiguration) -> TunnelConfiguration {
+        func key(_ s: TunnelServer) -> String { "\(s.name)|\(s.host)|\(s.port)|\(s.transport)" }
+        var previous = Dictionary(old.servers.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
+        var renamed: [UUID: UUID] = [:]
+        var servers = fetched.servers.map { server in
+            var server = server
+            if let match = previous.removeValue(forKey: key(server)) {
+                renamed[server.id] = match.id
+                server.id = match.id
+                server.icon = match.icon
+            }
+            return server
+        }
+        // The first server is the active one.
+        if let active = old.servers.first?.id, let at = servers.firstIndex(where: { $0.id == active }) {
+            servers.insert(servers.remove(at: at), at: 0)
+        }
+
+        var result = old
+        result.servers = servers
+        if !fetched.groups.isEmpty {
+            result.groups = fetched.groups
+            for i in result.groups.indices {
+                result.groups[i].memberIDs = result.groups[i].memberIDs.map { renamed[$0] ?? $0 }
+            }
+        }
+        if !fetched.rules.isEmpty {
+            result.rules = fetched.rules
+            result.ruleSets = fetched.ruleSets
+            result.finalPolicy = fetched.finalPolicy
+        }
+        if fetched.dnsResolvers != nil {
+            result.dnsResolvers = fetched.dnsResolvers
+            result.dnsHosts = fetched.dnsHosts
+            result.fakeIPEnabled = fetched.fakeIPEnabled
+            result.fakeIPExclusions = fetched.fakeIPExclusions
+        }
+
+        // Point nothing at servers or groups that are gone.
+        let valid = Set(servers.map(\.id)).union(result.groups.map(\.id))
+        for i in result.groups.indices {
+            result.groups[i].memberIDs.removeAll { !valid.contains($0) }
+        }
+        result.groups.removeAll { $0.memberIDs.isEmpty }
+        for i in result.rules.indices {
+            if let id = result.rules[i].outboundID {
+                result.rules[i].outboundID = renamed[id] ?? (valid.contains(id) ? id : nil)
+            }
+        }
+        if let id = result.finalPolicy.outboundID {
+            if let new = renamed[id] {
+                result.finalPolicy.outboundID = new
+            } else if !valid.contains(id) {
+                result.finalPolicy = .active
+            }
+        }
+        return result
     }
 
     /// Deliberately leaves `lastUpdated` alone, so a profile that failed stays

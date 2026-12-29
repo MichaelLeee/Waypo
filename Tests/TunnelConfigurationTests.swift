@@ -1164,3 +1164,24 @@ struct OutboundJSONTests {
         #expect(result.configuration.servers.map(\.name) == ["example"])
     }
 }
+
+@Suite
+struct SubscriptionMergeTests {
+    @Test
+    @MainActor
+    func refreshKeepsIdentityAndSelection() {
+        let first = TunnelServer(name: "a", host: "a.example.com", port: 443)
+        let chosen = TunnelServer(name: "b", host: "b.example.com", port: 443)
+        var old = TunnelConfiguration.empty
+        old.servers = [chosen, first]
+        var fetched = TunnelConfiguration.empty
+        fetched.servers = [
+            TunnelServer(name: "a", host: "a.example.com", port: 443),
+            TunnelServer(name: "b", host: "b.example.com", port: 443),
+        ]
+
+        let merged = TunnelController.merge(fetched, into: old)
+
+        #expect(merged.servers.map(\.id) == [chosen.id, first.id])
+    }
+}

@@ -6,6 +6,9 @@ struct ServerListView: View {
     @Binding var selection: TunnelServer.ID?
     var showsConnectionRow = false
 
+    @State private var search = ""
+    @AppStorage("sortByLatency") private var sortByLatency = false
+
     @State private var editingServer: TunnelServer?
     @State private var showingNewServer = false
     @State private var showingImport = false
@@ -77,14 +80,34 @@ struct ServerListView: View {
             .toolbar { profileToolbar; toolbarContent }
 #endif
             .inlineTitleOnIOS()
+            .searchable(text: $search, prompt: "Search servers")
+    }
+
+    private var shownServers: [TunnelServer] {
+        let matches = controller.configuration.servers.filter {
+            search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
+                || $0.host.localizedCaseInsensitiveContains(search)
+        }
+        guard sortByLatency else { return matches }
+        // Untested and failed servers go last.
+        func rank(_ server: TunnelServer) -> Double {
+            guard let value = controller.latencies[server.id], value >= 0 else { return .infinity }
+            return value
+        }
+        return matches.sorted { rank($0) < rank($1) }
     }
 
     @ViewBuilder
     private var content: some View {
         if controller.configuration.servers.isEmpty {
-            WaypoEmptyState("No Servers",
-                            systemImage: "server.rack",
-                            message: "Add a server to get started.")
+            VStack(spacing: 12) {
+                WaypoEmptyState("No Servers",
+                                systemImage: "server.rack",
+                                message: "Paste a link, URL or JSON to get started.")
+                Button("Paste or Import…") { showingImport = true }
+                    .buttonStyle(.borderedProminent)
+                Button("Add Manually") { showingNewServer = true }
+            }
         } else {
 #if os(macOS)
             List(selection: $selection) {
@@ -146,7 +169,7 @@ struct ServerListView: View {
 
     @ViewBuilder
     private var rows: some View {
-        ForEach(controller.configuration.servers, id: \.id) { server in
+        ForEach(shownServers, id: \.id) { server in
             ServerRow(
                 server: server,
                 isActive: controller.isActiveServer(server.id),
@@ -246,33 +269,42 @@ struct ServerListView: View {
         }
     }
 
-    @ViewBuilder
     private var systemModeFooter: some View {
-        if let error = systemMode.lastError {
-            ErrorText(error, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
-                .padding(.vertical, 6)
-                .background(.bar)
-        } else if systemMode.isRunning {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(Palette.positive)
-                    .frame(width: 7, height: 7)
-                Text("System Mode active · port \(SystemModeController.listenerPort)")
+                    .fill(systemMode.isRunning ? Palette.positive : Palette.neutral)
+                    .frame(width: 8, height: 8)
+                Text(systemMode.isRunning
+                     ? "Connected · \(controller.configuration.servers.first?.name ?? "")"
+                     : "Not connected")
+                    .lineLimit(1)
                 Spacer()
-                if let traffic = systemMode.traffic {
-                    Text("\(byteCount(traffic.bytesIn)) in · \(byteCount(traffic.bytesOut)) out · \(traffic.activeConnections) connections")
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
+                Button(systemMode.isRunning ? "Stop" : "Start") {
+                    systemMode.toggle(configuration: controller.configuration)
                 }
+                .buttonStyle(.borderedProminent)
+                .disabled(systemMode.isBusy)
             }
-            .font(.footnote)
-            .foregroundStyle(Palette.neutral)
-            .padding(.horizontal)
-            .padding(.vertical, 6)
-            .background(.bar)
+            if let error = systemMode.lastError {
+                ErrorText(error, alignment: .leading)
+                Text(hint(for: error))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.neutral)
+            } else if systemMode.isRunning, let traffic = systemMode.traffic {
+                Text("\(byteCount(traffic.bytesIn)) in · \(byteCount(traffic.bytesOut)) out")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(Palette.neutral)
+            }
         }
+        .padding(10)
+        .background(.bar)
+    }
+
+    private func hint(for error: String) -> String {
+        if error.contains("engine library") { return "Rebuild the app with the engine linked." }
+        if error.contains("-128") { return "The admin prompt was cancelled. Try again and approve it." }
+        return "Check the server's address, password and method, or try another server."
     }
 
     private func byteCount(_ bytes: UInt64) -> String {
@@ -282,6 +314,9 @@ struct ServerListView: View {
 
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup {
+            Toggle(isOn: $sortByLatency) {
+                Label("Sort by Latency", systemImage: "arrow.up.arrow.down")
+            }
             Button {
                 showingNewServer = true
             } label: {
