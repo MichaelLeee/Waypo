@@ -575,7 +575,10 @@ enum OutboundJSON {
             "alter_id": "alterId", "flow": "flow", "congestion_control": "congestion-controller",
         ]
         for (from, to) in names {
-            result[to] = entry[from]
+            // Two keys share a target, so an absent one must not erase the other.
+            if let value = entry[from] {
+                result[to] = value
+            }
         }
         if let tls = entry["tls"] as? [String: Any], tls["enabled"] as? Bool == true {
             result["tls"] = true
