@@ -94,6 +94,15 @@ final class SystemModeController {
         isRunning = false
     }
 
+    /// The engine's latest log lines, for diagnosing a failed connection.
+    func engineLog() -> String {
+#if canImport(Libbox)
+        engine?.recentLogs().suffix(60).joined(separator: "\n") ?? ""
+#else
+        ""
+#endif
+    }
+
     /// Also used at launch, to recover from a crash, and before quitting.
     @discardableResult
     func restoreProxies() -> Bool {

@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 
 struct ContentView: View {
@@ -59,6 +60,8 @@ struct HomeView: View {
     var controller: TunnelController
     @State private var systemMode = SystemModeController.shared
     @AppStorage("macConnectionMode") private var mode = "proxy"
+    @State private var testResult = ""
+    @State private var log = ""
 
     var body: some View {
         VStack(spacing: 16) {
@@ -116,8 +119,47 @@ struct HomeView: View {
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(Palette.neutral)
             }
+            if systemMode.isRunning {
+                Button("Test Connection") { Task { await testConnection() } }
+                Text(testResult)
+                    .font(.footnote)
+                    .textSelection(.enabled)
+                DisclosureGroup("Engine Log") {
+                    Button("Refresh") { log = systemMode.engineLog() }
+                    ScrollView {
+                        Text(verbatim: log)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(height: 160)
+                }
+            }
             Spacer()
         }
+    }
+
+    /// One request through the local listener, so a dead server is visible.
+    private func testConnection() async {
+        testResult = "Testing…"
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 10
+        if let port = NWEndpoint.Port(rawValue: UInt16(SystemModeController.listenerPort)) {
+            configuration.proxyConfigurations = [
+                ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: port)),
+            ]
+        }
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let url = URL(string: "https://www.gstatic.com/generate_204")!
+            let (_, response) = try await session.data(from: url)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            testResult = status == 204 ? "Working through the server." : "Unexpected reply: \(status)"
+        } catch {
+            testResult = "Failed: \(error.localizedDescription)"
+        }
+        log = systemMode.engineLog()
     }
 
     private func hint(for error: String) -> String {

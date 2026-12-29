@@ -651,7 +651,9 @@ final class WaypoPlatformInterface: NSObject, LibboxPlatformInterfaceProtocol, L
     }
 
     private static func updateDefaultInterface(_ listener: LibboxInterfaceUpdateListenerProtocol, _ path: NWPath) {
-        guard path.status != .unsatisfied, let interface = path.availableInterfaces.first else {
+        guard path.status != .unsatisfied, let interface = path.availableInterfaces.first(where: {
+                  $0.type != .other && $0.type != .loopback
+              }) ?? path.availableInterfaces.first else {
             listener.updateDefaultInterface("", interfaceIndex: -1, isExpensive: false, isConstrained: false)
             return
         }
