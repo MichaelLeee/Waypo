@@ -79,7 +79,7 @@ struct ConnectionCard: View {
                 .font(.title2.weight(.medium))
 
             if let server = controller.configuration.servers.first {
-                Text("\(server.name) — \(server.host):\(server.port)")
+                Text(verbatim: "\(server.name) — \(server.host):\(server.port)")
                     .font(.footnote)
                     .foregroundStyle(Palette.neutral)
             }

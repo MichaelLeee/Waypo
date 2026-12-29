@@ -432,7 +432,7 @@ struct ServerRow: View {
             glyph
             VStack(alignment: .leading, spacing: 2) {
                 Text(server.name)
-                Text("\(server.host):\(server.port)")
+                Text(verbatim: "\(server.host):\(server.port)")
                     .font(.footnote)
                     .foregroundStyle(Palette.neutral)
             }
