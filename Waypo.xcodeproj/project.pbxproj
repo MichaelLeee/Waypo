@@ -88,7 +88,7 @@
 		AA000000000000000000005D /* Exceptions for "Shared" folder in "WaypoWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				TunnelIntents.swift,
+				Services/TunnelIntents.swift,
 			);
 			target = 4CB3215F304F20D6003DEFBC /* WaypoWidgetExtension */;
 		};
