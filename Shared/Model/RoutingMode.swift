@@ -30,3 +30,30 @@ extension RoutingRule {
         return RoutingRule(ipCIDRs: [host + (host.contains(":") ? "/128" : "/32")], action: action)
     }
 }
+
+/// Ready-made rules that can be added with one click.
+enum RoutingPreset: String, CaseIterable {
+    case localNetwork = "Local Network Direct"
+    case apple = "Apple Services Direct"
+
+    var rule: RoutingRule {
+        switch self {
+        case .localNetwork:
+            RoutingRule(domainSuffixes: ["local"],
+                        ipCIDRs: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8"],
+                        action: .direct)
+        case .apple:
+            RoutingRule(domainSuffixes: ["apple.com", "icloud.com"], action: .direct)
+        }
+    }
+
+    /// Adds the rule after the user's own, so those still win.
+    func adding(to rules: [RoutingRule]) -> [RoutingRule] {
+        let wanted = rule
+        let present = rules.contains {
+            $0.action == wanted.action && $0.domainSuffixes == wanted.domainSuffixes
+                && $0.ipCIDRs == wanted.ipCIDRs
+        }
+        return present ? rules : rules + [wanted]
+    }
+}

@@ -1210,3 +1210,14 @@ struct ConnectionRuleTests {
         #expect(RoutingRule.matching(connection, action: .direct).ipCIDRs == ["192.0.2.7/32"])
     }
 }
+
+@Suite
+struct RoutingPresetTests {
+    @Test
+    func addingTwiceAddsOneRule() {
+        let once = RoutingPreset.apple.adding(to: [])
+
+        #expect(once.count == 1)
+        #expect(RoutingPreset.apple.adding(to: once).count == 1)
+    }
+}

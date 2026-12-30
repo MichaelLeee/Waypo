@@ -34,6 +34,15 @@ struct RulesView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                 }
+                ToolbarItem {
+                    Menu("Presets") {
+                        ForEach(RoutingPreset.allCases, id: \.self) { preset in
+                            Button(preset.rawValue) {
+                                controller.updateRules(preset.adding(to: controller.configuration.rules))
+                            }
+                        }
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button {
