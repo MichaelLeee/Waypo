@@ -24,6 +24,9 @@ struct ImportView: View {
                 editorSection
 
                 if let report {
+                    Section {
+                        Label("Imported. Press Done to close.", systemImage: "checkmark.circle")
+                    }
                     ImportReportSection(report: report)
                 }
 
@@ -44,11 +47,12 @@ struct ImportView: View {
             .inlineTitleOnIOS()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(report == nil ? "Cancel" : "Done") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Import", action: importNow)
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(report != nil
+                                  || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Open File…") { showingFileImporter = true }
@@ -85,7 +89,8 @@ struct ImportView: View {
                 Button(keepUpToDate ? "Import" : "Fetch") {
                     Task { await fetchURL() }
                 }
-                .disabled(urlString.trimmingCharacters(in: .whitespaces).isEmpty || isFetching)
+                .disabled(report != nil || isFetching
+                          || urlString.trimmingCharacters(in: .whitespaces).isEmpty)
                 if isFetching {
                     ProgressView()
                 }

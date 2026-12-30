@@ -28,6 +28,7 @@ final class SystemModeController {
 
 #if canImport(Libbox)
     private var engine: LibboxCoreEngine?
+    private var pending: TunnelConfiguration?
     private var statsTask: Task<Void, Never>?
     private var eventTask: Task<Void, Never>?
 #endif
@@ -100,6 +101,37 @@ final class SystemModeController {
         engine?.recentLogs().suffix(60).joined(separator: "\n") ?? ""
 #else
         ""
+#endif
+    }
+
+    /// Applies a changed configuration while running. Only the engine restarts;
+    /// the proxies stay pointed at the same port, so no prompt is needed.
+    func reload(_ configuration: TunnelConfiguration) async {
+#if canImport(Libbox)
+        guard isRunning else { return }
+        pending = configuration
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        while let next = pending {
+            pending = nil
+            statsTask?.cancel()
+            eventTask?.cancel()
+            await engine?.stop()
+            let newEngine = LibboxCoreEngine(listenerPort: Self.listenerPort)
+            do {
+                try await newEngine.start(configuration: next, packetFlow: UnavailablePacketFlow())
+                engine = newEngine
+                monitorEngine(newEngine)
+            } catch {
+                restoreProxies()
+                engine = nil
+                traffic = nil
+                isRunning = false
+                pending = nil
+                lastError = error.localizedDescription
+            }
+        }
 #endif
     }
 

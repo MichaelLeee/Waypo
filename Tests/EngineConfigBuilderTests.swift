@@ -460,7 +460,7 @@ struct EngineConfigBuilderTests {
         #expect(rules[3]["domain_suffix"] as? [String] == ["blocked.example"])
         #expect(rules[3]["invert"] as? Bool == true)
 
-        #expect(rules[4]["action"] as? String == "direct")
+        #expect(["direct-out", "out"].contains(rules[4]["outbound"] as? String ?? ""))
         #expect(rules[4]["ip_cidr"] as? [String] == ["10.0.0.0/8"])
     }
 
@@ -666,7 +666,7 @@ struct EngineConfigBuilderTests {
         let server = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
 
         let direct = try routeRules(FinalPolicy(kind: .direct), server: server)
-        #expect(direct.last?["action"] as? String == "direct")
+        #expect(["direct-out", "out"].contains(direct.last?["outbound"] as? String ?? ""))
 
         let reject = try routeRules(FinalPolicy(kind: .reject), server: server)
         #expect(reject.last?["action"] as? String == "reject")

@@ -110,6 +110,17 @@ extension View {
     func editorToolbar(isSaveDisabled: Bool = false,
                        onSave: @escaping () -> Void) -> some View {
         modifier(EditorToolbar(isSaveDisabled: isSaveDisabled, onSave: onSave))
+            .panelSize()
+    }
+
+    /// Mac sheets collapse around lists and forms unless given a size.
+    @ViewBuilder
+    func panelSize() -> some View {
+#if os(macOS)
+        frame(minWidth: 620, minHeight: 500)
+#else
+        self
+#endif
     }
 
     /// Inline titles on iOS; a no-op on macOS, which has no such mode.

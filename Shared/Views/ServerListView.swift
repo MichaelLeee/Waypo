@@ -37,24 +37,31 @@ struct ServerListView: View {
         }
         .sheet(isPresented: $showingImport) {
             ImportView(controller: controller)
+                .panelSize()
         }
         .sheet(isPresented: $showingLogs) {
             LogView(controller: controller)
+                .panelSize()
         }
         .sheet(isPresented: $showingGroups) {
             GroupsView(controller: controller)
+                .panelSize()
         }
         .sheet(isPresented: $showingConnections) {
             ConnectionsView(controller: controller)
+                .panelSize()
         }
         .sheet(isPresented: $showingDNS) {
             DNSSettingsView(controller: controller)
+                .panelSize()
         }
         .sheet(isPresented: $showingRules) {
             RulesView(controller: controller)
+                .panelSize()
         }
         .sheet(isPresented: $showingScripts) {
             ScriptListView(service: service)
+                .panelSize()
         }
         .alert("New Profile", isPresented: $showingNewProfile) {
             TextField("Name", text: $newProfileName)

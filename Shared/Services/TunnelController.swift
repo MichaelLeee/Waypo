@@ -526,6 +526,16 @@ final class TunnelController {
         // The outgoing profile is written as it stands before the switch, the
         // same way switchProfile does it.
         persist()
+        // An empty profile, such as one just created by name, is filled in place.
+        if configuration.servers.isEmpty,
+           let index = profiles.firstIndex(where: { $0.id == activeProfileID }) {
+            profiles[index].configuration = parsed.configuration
+            profiles[index].subscription = subscription
+            configuration = parsed.configuration
+            latencies.removeAll()
+            save()
+            return (report, true)
+        }
         let profile = TunnelProfile(name: uniqueProfileName(parsed.name ?? fallbackName),
                                     configuration: parsed.configuration,
                                     subscription: subscription)

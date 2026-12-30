@@ -336,6 +336,9 @@ enum EngineConfigBuilder {
                 "update_interval": "\(Int(set.updateInterval))s",
             ])
         }
+        // The engine accepts an "action": "direct" rule but never applies it to
+        // a connection, so direct traffic is routed to a direct outbound.
+        let directTag = outbounds.contains { $0["tag"] as? String == "direct-out" } ? "direct-out" : "out"
         var userRules: [[String: Any]] = []
         for rule in configuration.rules where rule.matchesSomething {
             var entry: [String: Any] = [:]
@@ -353,7 +356,7 @@ enum EngineConfigBuilder {
             case .reject:
                 entry["action"] = "reject"
             case .direct:
-                entry["action"] = "direct"
+                entry["outbound"] = directTag
             }
             userRules.append(entry)
         }
@@ -369,7 +372,7 @@ enum EngineConfigBuilder {
         case .active:
             catchAll = nil
         case .direct:
-            catchAll = ["action": "direct"]
+            catchAll = ["outbound": directTag]
         case .reject:
             catchAll = ["action": "reject"]
         case .outbound:

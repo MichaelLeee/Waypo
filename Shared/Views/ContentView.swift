@@ -87,6 +87,10 @@ struct HomeView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Mode, rule and server changes all take effect at once.
+        .onChange(of: routing.apply(to: controller.configuration)) { _, next in
+            Task { await systemMode.reload(next) }
+        }
     }
 
     private var proxy: some View {
@@ -112,7 +116,7 @@ struct HomeView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(maxWidth: 260)
-            .disabled(systemMode.isRunning)
+            .disabled(systemMode.isBusy)
             Button(systemMode.isRunning ? "Stop" : "Start") {
                 systemMode.toggle(configuration: routing.apply(to: controller.configuration))
             }
