@@ -526,8 +526,8 @@ final class TunnelController {
         // The outgoing profile is written as it stands before the switch, the
         // same way switchProfile does it.
         persist()
-        // An empty profile, such as one just created by name, is filled in place.
-        if configuration.servers.isEmpty,
+        // An empty profile the user named is filled in place.
+        if configuration.servers.isEmpty, activeProfile?.name != "Default",
            let index = profiles.firstIndex(where: { $0.id == activeProfileID }) {
             profiles[index].configuration = parsed.configuration
             profiles[index].subscription = subscription
