@@ -103,6 +103,20 @@ final class SystemModeController {
 #endif
     }
 
+    func currentConnections() -> [EngineConnection] {
+#if canImport(Libbox)
+        engine?.currentConnections() ?? []
+#else
+        []
+#endif
+    }
+
+    func closeConnection(_ id: String) {
+#if canImport(Libbox)
+        engine?.closeConnection(id: id)
+#endif
+    }
+
     /// Also used at launch, to recover from a crash, and before quitting.
     @discardableResult
     func restoreProxies() -> Bool {

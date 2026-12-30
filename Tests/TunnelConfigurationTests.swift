@@ -1197,3 +1197,16 @@ struct RoutingModeTests {
         #expect(RoutingMode.global.apply(to: base).finalPolicy.kind == .active)
     }
 }
+
+@Suite
+struct ConnectionRuleTests {
+    @Test
+    func ruleUsesTheDomainElseTheAddress() {
+        var connection = EngineConnection(id: "1", network: "tcp", destination: "192.0.2.7:443",
+                                          domain: "example.com", outbound: "proxy", upload: 0, download: 0)
+        #expect(RoutingRule.matching(connection, action: .direct).domainSuffixes == ["example.com"])
+
+        connection.domain = nil
+        #expect(RoutingRule.matching(connection, action: .direct).ipCIDRs == ["192.0.2.7/32"])
+    }
+}

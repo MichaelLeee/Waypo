@@ -7,10 +7,39 @@ struct ConnectionsView: View {
 
     @Environment(\.dismiss) private var dismiss
 
+#if os(macOS)
+    // System proxy mode runs its own engine, so it is polled separately.
+    @State private var proxyConnections: [EngineConnection] = []
+    private var proxy = SystemModeController.shared
+#endif
+
+    private var connections: [EngineConnection] {
+#if os(macOS)
+        if proxy.isRunning { return proxyConnections }
+#endif
+        return controller.connections
+    }
+
+    private func close(_ id: String) {
+#if os(macOS)
+        if proxy.isRunning { return proxy.closeConnection(id) }
+#endif
+        controller.closeConnection(id)
+    }
+
+    private func always(_ action: RoutingRule.Action, _ connection: EngineConnection) {
+        // First match wins, so the new rule goes on top.
+        controller.updateRules([.matching(connection, action: action)] + controller.configuration.rules)
+    }
+
+    init(controller: TunnelController) {
+        self.controller = controller
+    }
+
     var body: some View {
         NavigationStack {
             Group {
-                if controller.connections.isEmpty {
+                if connections.isEmpty {
                     WaypoEmptyState(
                         "No Connections",
                         systemImage: "point.3.connected.trianglepath.dotted",
@@ -23,6 +52,15 @@ struct ConnectionsView: View {
                 }
             }
             .navigationTitle("Connections")
+#if os(macOS)
+            .frame(minWidth: 600, minHeight: 420)
+            .task {
+                while !Task.isCancelled {
+                    proxyConnections = proxy.currentConnections()
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+#endif
             .inlineTitleOnIOS()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -34,21 +72,23 @@ struct ConnectionsView: View {
 
     private var connectionsList: some View {
         List {
-            ForEach(controller.connections) { connection in
+            ForEach(connections) { connection in
                 ConnectionRow(connection: connection)
 #if os(iOS)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {
-                            controller.closeConnection(connection.id)
+                            close(connection.id)
                         } label: {
                             Label("Close", systemImage: "xmark.circle")
                         }
                     }
 #else
                     .contextMenu {
-                        Button("Close Connection", role: .destructive) {
-                            controller.closeConnection(connection.id)
-                        }
+                        Button("Always Send Directly") { always(.direct, connection) }
+                        Button("Always Use Proxy") { always(.route, connection) }
+                        Button("Always Block") { always(.reject, connection) }
+                        Divider()
+                        Button("Close Connection", role: .destructive) { close(connection.id) }
                     }
 #endif
             }
@@ -69,9 +109,7 @@ private struct ConnectionRow: View {
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     Text(connection.network.uppercased())
-                    if let rule = connection.rule {
-                        Text(rule)
-                    }
+                    Text(connection.rule ?? "default route")
                     Text(connection.outbound)
                 }
                 .font(.caption2)
