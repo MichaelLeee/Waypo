@@ -60,6 +60,7 @@ struct HomeView: View {
     var controller: TunnelController
     @State private var systemMode = SystemModeController.shared
     @AppStorage("macConnectionMode") private var mode = "proxy"
+    @AppStorage("routingMode") private var routing = RoutingMode.rules
     @State private var testResult = ""
     @State private var log = ""
 
@@ -103,8 +104,17 @@ struct HomeView: View {
                 Text("Add or import a server to begin.")
                     .foregroundStyle(Palette.neutral)
             }
+            Picker("Routing", selection: $routing) {
+                Text("Rules").tag(RoutingMode.rules)
+                Text("Global").tag(RoutingMode.global)
+                Text("Direct").tag(RoutingMode.direct)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 260)
+            .disabled(systemMode.isRunning)
             Button(systemMode.isRunning ? "Stop" : "Start") {
-                systemMode.toggle(configuration: controller.configuration)
+                systemMode.toggle(configuration: routing.apply(to: controller.configuration))
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

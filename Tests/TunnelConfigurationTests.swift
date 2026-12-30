@@ -1185,3 +1185,15 @@ struct SubscriptionMergeTests {
         #expect(merged.servers.map(\.id) == [chosen.id, first.id])
     }
 }
+
+@Suite
+struct RoutingModeTests {
+    @Test
+    func modesOverrideTheFinalPolicyOnly() {
+        let base = TunnelConfiguration.empty
+
+        #expect(RoutingMode.rules.apply(to: base) == base)
+        #expect(RoutingMode.direct.apply(to: base).finalPolicy.kind == .direct)
+        #expect(RoutingMode.global.apply(to: base).finalPolicy.kind == .active)
+    }
+}
