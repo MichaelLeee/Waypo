@@ -12,6 +12,8 @@
 		4CB32172304F20D8003DEFBC /* WaypoWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4CB32160304F20D6003DEFBC /* WaypoWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000050 /* WaypoTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000A /* WaypoTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000051 /* WaypoTunnelMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000B /* WaypoTunnelMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FB23359630E60DBB0080A778 /* Waypo.icon in Resources */ = {isa = PBXBuildFile; fileRef = FB23359530E60DBB0080A778 /* Waypo.icon */; };
+		FB23359730E60DBB0080A778 /* Waypo.icon in Resources */ = {isa = PBXBuildFile; fileRef = FB23359530E60DBB0080A778 /* Waypo.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +77,7 @@
 		AA000000000000000000000B /* WaypoTunnelMac.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WaypoTunnelMac.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA000000000000000000000C /* WaypoHarness */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = WaypoHarness; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA000000000000000000005B /* WaypoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WaypoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB23359530E60DBB0080A778 /* Waypo.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Waypo.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -82,13 +85,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-			);
-			target = 4CB3215F304F20D6003DEFBC /* WaypoWidgetExtension */;
-		};
-		AA000000000000000000005D /* Exceptions for "Shared" folder in "WaypoWidgetExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Services/TunnelIntents.swift,
 			);
 			target = 4CB3215F304F20D6003DEFBC /* WaypoWidgetExtension */;
 		};
@@ -105,6 +101,13 @@
 				Info.plist,
 			);
 			target = AA0000000000000000000013 /* WaypoTunnelMac */;
+		};
+		AA000000000000000000005D /* Exceptions for "Shared" folder in "WaypoWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Services/TunnelIntents.swift,
+			);
+			target = 4CB3215F304F20D6003DEFBC /* WaypoWidgetExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -216,6 +219,7 @@
 			children = (
 				4CB32162304F20D6003DEFBC /* WidgetKit.framework */,
 				4CB32164304F20D6003DEFBC /* SwiftUI.framework */,
+				FB23359530E60DBB0080A778 /* Waypo.icon */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -473,6 +477,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB23359630E60DBB0080A778 /* Waypo.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -480,6 +485,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB23359730E60DBB0080A778 /* Waypo.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -786,6 +792,7 @@
 		AA0000000000000000000042 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Waypo;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 655S682U6A;
@@ -812,6 +819,7 @@
 		AA0000000000000000000043 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Waypo;
 				CODE_SIGN_ENTITLEMENTS = Waypo/Waypo.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -839,6 +847,7 @@
 		AA0000000000000000000044 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Waypo;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -877,6 +886,7 @@
 		AA0000000000000000000045 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Waypo;
 				CODE_SIGN_ENTITLEMENTS = WaypoMac/WaypoMac.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
