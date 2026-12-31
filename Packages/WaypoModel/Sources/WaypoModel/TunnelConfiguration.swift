@@ -173,7 +173,7 @@ public struct PolicyGroup: Codable, Hashable, Sendable, Identifiable {
     /// Re-test interval for `url-test` groups, in seconds.
     public var interval: TimeInterval = 300
 
-    public init(id: UUID = UUID(), name: String, kind: PolicyGroupKind, memberIDs: [TunnelServer.ID] = [], url: String = "https:, interval: TimeInterval = 300) {
+    public init(id: UUID = UUID(), name: String, kind: PolicyGroupKind, memberIDs: [TunnelServer.ID] = [], url: String = "https://www.gstatic.com/generate_204", interval: TimeInterval = 300) {
         self.id = id
         self.name = name
         self.kind = kind
