@@ -26,8 +26,8 @@ Core/                Engine library build script and packaged library output (no
 The `WaypoHarness` target is a macOS command-line tool for developing the engine/data path without any signing or NetworkExtension involvement. It creates a real `utun` device, configures it, and feeds packets through the same `CoreEngine` + `PacketFlow` boundary the tunnel extension uses.
 
 ```sh
-xcodebuild -project Waypo.xcodeproj -target WaypoHarness -configuration Debug build
-sudo $(xcodebuild -project Waypo.xcodeproj -target WaypoHarness -configuration Debug -showBuildSettings 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR/{print $3}')/WaypoHarness
+xcodebuild -project Waypo.xcodeproj -scheme WaypoHarness SYMROOT="$PWD/build" -configuration Debug build
+sudo $(xcodebuild -project Waypo.xcodeproj -scheme WaypoHarness SYMROOT="$PWD/build" -configuration Debug -showBuildSettings 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR/{print $3}')/WaypoHarness
 ```
 
 utun creation needs root, hence `sudo`. Options:
