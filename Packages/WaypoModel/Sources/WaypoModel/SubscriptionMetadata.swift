@@ -6,13 +6,13 @@ import Foundation
 /// The header is not a standard and providers vary in which fields they send,
 /// so every field is optional and the type is only produced when at least one
 /// of them parsed. Counts are bytes; the expiry is a Unix timestamp.
-struct SubscriptionUserInfo: Codable, Hashable, Sendable {
-    var uploadBytes: Int64?
-    var downloadBytes: Int64?
-    var totalBytes: Int64?
-    var expiresAt: Date?
+public struct SubscriptionUserInfo: Codable, Hashable, Sendable {
+    public var uploadBytes: Int64?
+    public var downloadBytes: Int64?
+    public var totalBytes: Int64?
+    public var expiresAt: Date?
     /// When this reading was taken, so a stale figure can be labelled as one.
-    var updatedAt: Date?
+    public var updatedAt: Date?
 
     /// Parses the `upload=…; download=…; total=…; expire=…` line.
     ///
@@ -20,7 +20,7 @@ struct SubscriptionUserInfo: Codable, Hashable, Sendable {
     /// (`reset_day`, `plan`, …) and a new one must not cost the whole line.
     /// Returns nil when none of the four known fields parsed, so a caller can
     /// tell "no information" from "zero used".
-    static func parse(_ headerValue: String?, updatedAt: Date = Date()) -> SubscriptionUserInfo? {
+    public static func parse(_ headerValue: String?, updatedAt: Date = Date()) -> SubscriptionUserInfo? {
         guard let headerValue, !headerValue.isEmpty else { return nil }
         var upload: Int64?
         var download: Int64?
@@ -46,34 +46,34 @@ struct SubscriptionUserInfo: Codable, Hashable, Sendable {
                                     totalBytes: total, expiresAt: expires, updatedAt: updatedAt)
     }
 
-    var usedBytes: Int64? {
+    public var usedBytes: Int64? {
         guard uploadBytes != nil || downloadBytes != nil else { return nil }
         return (uploadBytes ?? 0) + (downloadBytes ?? 0)
     }
 
     /// Never negative: a provider may report more used than the plan allows,
     /// and "−2 GB remaining" tells the user nothing they can act on.
-    var remainingBytes: Int64? {
+    public var remainingBytes: Int64? {
         guard let totalBytes, let usedBytes else { return nil }
         return max(0, totalBytes - usedBytes)
     }
 
     /// Clamped, because it drives a progress indicator that cannot overrun.
-    var usedFraction: Double? {
+    public var usedFraction: Double? {
         guard let totalBytes, totalBytes > 0, let usedBytes else { return nil }
         return min(1, max(0, Double(usedBytes) / Double(totalBytes)))
     }
 
-    var isExpired: Bool {
+    public var isExpired: Bool {
         guard let expiresAt else { return false }
         return expiresAt <= Date()
     }
 
-    var usedText: String? { bytesText(usedBytes) }
-    var totalText: String? { bytesText(totalBytes) }
-    var remainingText: String? { bytesText(remainingBytes) }
+    public var usedText: String? { bytesText(usedBytes) }
+    public var totalText: String? { bytesText(totalBytes) }
+    public var remainingText: String? { bytesText(remainingBytes) }
 
-    var expiryText: String? {
+    public var expiryText: String? {
         guard let expiresAt else { return nil }
         return expiresAt.formatted(date: .abbreviated, time: .omitted)
     }
@@ -98,5 +98,13 @@ struct SubscriptionUserInfo: Codable, Hashable, Sendable {
         guard let value = Double(text), value.isFinite, value > 0 else { return nil }
         let seconds = value > 100_000_000_000 ? value / 1000 : value
         return Date(timeIntervalSince1970: seconds)
+    }
+
+    public init(uploadBytes: Int64? = nil, downloadBytes: Int64? = nil, totalBytes: Int64? = nil, expiresAt: Date? = nil, updatedAt: Date? = nil) {
+        self.uploadBytes = uploadBytes
+        self.downloadBytes = downloadBytes
+        self.totalBytes = totalBytes
+        self.expiresAt = expiresAt
+        self.updatedAt = updatedAt
     }
 }

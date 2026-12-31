@@ -1,63 +1,63 @@
 import Foundation
 
-struct TunnelServer: Codable, Hashable, Sendable, Identifiable {
-    var id: UUID
-    var name: String
-    var host: String
-    var port: Int
+public struct TunnelServer: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var host: String
+    public var port: Int
     /// Optional glyph shown ahead of the name in lists. Falls back to a symbol
     /// derived from `transport`.
-    var icon: String?
+    public var icon: String?
 
     /// Transport identifier understood by the engine (for example "direct").
-    var transport: String = "direct"
+    public var transport: String = "direct"
     /// Shared secret or user credential, interpreted by the engine.
-    var credentials: String?
+    public var credentials: String?
     /// Cipher name for transports that take one.
-    var cipher: String?
-    var useTLS: Bool = false
+    public var cipher: String?
+    public var useTLS: Bool = false
     /// TLS server name override; defaults to `host` when TLS is enabled.
-    var serverName: String?
+    public var serverName: String?
     /// Overlay network above TCP: "ws" or "grpc"; nil/"tcp" is plain TCP.
-    var network: String?
+    public var network: String?
     /// WebSocket request path (network == "ws").
-    var wsPath: String?
+    public var wsPath: String?
     /// WebSocket Host header override (network == "ws").
-    var wsHost: String?
+    public var wsHost: String?
     /// gRPC service name (network == "grpc").
-    var serviceName: String?
+    public var serviceName: String?
     /// VLESS flow control, e.g. "xtls-rprx-vision".
-    var flow: String?
+    public var flow: String?
     /// Reality public key; its presence switches TLS into Reality mode.
-    var realityPublicKey: String?
-    var realityShortID: String?
+    public var realityPublicKey: String?
+    public var realityShortID: String?
     /// Obfuscation layer name, e.g. "salamander" (Hysteria2).
-    var obfs: String?
-    var obfsPassword: String?
+    public var obfs: String?
+    public var obfsPassword: String?
     /// Skips certificate verification; servers with self-signed certs need it.
-    var allowInsecure: Bool = false
+    public var allowInsecure: Bool = false
     /// User identifier for transports that pair one with a password (TUIC).
-    var uuid: String?
+    public var uuid: String?
     /// Comma-separated TLS ALPN list.
-    var alpn: String?
+    public var alpn: String?
     /// QUIC congestion controller name, e.g. "bbr" (TUIC).
-    var congestionControl: String?
+    public var congestionControl: String?
     /// Legacy VMess alteration count; modern servers use 0.
-    var alterId: Int?
+    public var alterId: Int?
     // WireGuard keys and settings (transport == "wireguard").
-    var wgPrivateKey: String?
-    var wgPeerPublicKey: String?
-    var wgPresharedKey: String?
+    public var wgPrivateKey: String?
+    public var wgPeerPublicKey: String?
+    public var wgPresharedKey: String?
     /// Comma-separated interface CIDR addresses, e.g. "10.0.0.2/32, fd00::2/128".
-    var wgAddresses: String?
+    public var wgAddresses: String?
     /// Comma-separated 3-byte header values, or the base64 form.
-    var wgReserved: String?
+    public var wgReserved: String?
     // Shadow-TLS outer layer (transport == "shadowtls"). The inner
     // Shadowsocks password stays in `credentials` and its cipher in `cipher`.
-    var shadowTLSPassword: String?
-    var shadowTLSVersion: Int?
+    public var shadowTLSPassword: String?
+    public var shadowTLSVersion: Int?
 
-    enum CodingKeys: String, CodingKey {
+    public enum CodingKeys: String, CodingKey {
         case id, name, host, port, icon, transport, credentials, cipher, useTLS, serverName
         case network, wsPath, wsHost, serviceName, flow, realityPublicKey, realityShortID
         case obfs, obfsPassword, allowInsecure
@@ -67,7 +67,7 @@ struct TunnelServer: Codable, Hashable, Sendable, Identifiable {
         case shadowTLSPassword, shadowTLSVersion
     }
 
-    init(id: UUID = UUID(), name: String, host: String, port: Int, icon: String? = nil,
+    public init(id: UUID = UUID(), name: String, host: String, port: Int, icon: String? = nil,
          transport: String = "direct",
          credentials: String? = nil, cipher: String? = nil,
          useTLS: Bool = false, serverName: String? = nil,
@@ -113,7 +113,7 @@ struct TunnelServer: Codable, Hashable, Sendable, Identifiable {
         self.shadowTLSVersion = shadowTLSVersion
     }
 
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try container.decode(String.self, forKey: .name)
@@ -153,46 +153,55 @@ struct TunnelServer: Codable, Hashable, Sendable, Identifiable {
 /// member the user picks; `url-test` automatically uses the member with the
 /// lowest measured latency. (Fallback and load-balance would need emulation
 /// on top and are intentionally absent for now.)
-enum PolicyGroupKind: String, Codable, Sendable, CaseIterable {
+public enum PolicyGroupKind: String, Codable, Sendable, CaseIterable {
     case select
     case urlTest = "url-test"
 }
 
-struct PolicyGroup: Codable, Hashable, Sendable, Identifiable {
-    var id: UUID = UUID()
-    var name: String
-    var kind: PolicyGroupKind
+public struct PolicyGroup: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID = UUID()
+    public var name: String
+    public var kind: PolicyGroupKind
     /// Member ids, in order. An id may name a server or another group — the
     /// community format allows both, and the engine accepts either as long as
     /// the graph is acyclic. For `select` groups the first entry is the
     /// persisted selection, mirroring how the active server is kept at
     /// index 0 of the server list.
-    var memberIDs: [TunnelServer.ID] = []
+    public var memberIDs: [TunnelServer.ID] = []
     /// Latency test target for `url-test` groups.
-    var url: String = "https://www.gstatic.com/generate_204"
+    public var url: String = "https://www.gstatic.com/generate_204"
     /// Re-test interval for `url-test` groups, in seconds.
-    var interval: TimeInterval = 300
+    public var interval: TimeInterval = 300
+
+    public init(id: UUID = UUID(), name: String, kind: PolicyGroupKind, memberIDs: [TunnelServer.ID] = [], url: String = "https:, interval: TimeInterval = 300) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.memberIDs = memberIDs
+        self.url = url
+        self.interval = interval
+    }
 }
 
 /// One resolver the engine's DNS client queries. Plain UDP plus the three
 /// encrypted transports the engine supports.
-struct DNSResolver: Hashable, Sendable, Codable, Identifiable {
-    enum Kind: String, Codable, CaseIterable, Sendable {
+public struct DNSResolver: Hashable, Sendable, Codable, Identifiable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
         case udp
         case https
         case tls
         case quic
     }
 
-    var id: UUID = UUID()
-    var kind: Kind = .udp
-    var server: String
+    public var id: UUID = UUID()
+    public var kind: Kind = .udp
+    public var server: String
     /// Nil means the transport default (53 for udp, 443 otherwise).
-    var serverPort: Int?
+    public var serverPort: Int?
     /// URL path for DoH; nil means the standard /dns-query.
-    var path: String?
+    public var path: String?
 
-    init(id: UUID = UUID(), kind: Kind = .udp, server: String, serverPort: Int? = nil, path: String? = nil) {
+    public init(id: UUID = UUID(), kind: Kind = .udp, server: String, serverPort: Int? = nil, path: String? = nil) {
         self.id = id
         self.kind = kind
         self.server = server
@@ -202,12 +211,12 @@ struct DNSResolver: Hashable, Sendable, Codable, Identifiable {
 }
 
 /// A static domain → address answer served by the engine's hosts resolver.
-struct DNSHostMapping: Hashable, Sendable, Codable, Identifiable {
-    var id: UUID = UUID()
-    var domain: String
-    var address: String
+public struct DNSHostMapping: Hashable, Sendable, Codable, Identifiable {
+    public var id: UUID = UUID()
+    public var domain: String
+    public var address: String
 
-    init(id: UUID = UUID(), domain: String, address: String) {
+    public init(id: UUID = UUID(), domain: String, address: String) {
         self.id = id
         self.domain = domain
         self.address = address
@@ -217,35 +226,35 @@ struct DNSHostMapping: Hashable, Sendable, Codable, Identifiable {
 /// One ordered routing rule. Matching criteria combine with AND; every
 /// listed value within one criterion matches as OR. Empty rules are ignored
 /// by the config builder.
-struct RoutingRule: Hashable, Sendable, Codable, Identifiable {
-    enum Action: String, Codable, CaseIterable, Sendable {
+public struct RoutingRule: Hashable, Sendable, Codable, Identifiable {
+    public enum Action: String, Codable, CaseIterable, Sendable {
         case route
         case reject
         case direct
     }
 
-    var id: UUID = UUID()
-    var domains: [String] = []
-    var domainSuffixes: [String] = []
-    var domainKeywords: [String] = []
+    public var id: UUID = UUID()
+    public var domains: [String] = []
+    public var domainSuffixes: [String] = []
+    public var domainKeywords: [String] = []
     /// IP networks in CIDR form.
-    var ipCIDRs: [String] = []
-    var ports: [Int] = []
+    public var ipCIDRs: [String] = []
+    public var ports: [Int] = []
     /// Tags of rule-sets this rule matches against.
-    var ruleSetTags: [String] = []
+    public var ruleSetTags: [String] = []
     /// Negates the whole match.
-    var invert = false
-    var action: Action = .route
+    public var invert = false
+    public var action: Action = .route
     /// Route target for `.route`: a server or group id; nil is the top
     /// selector (the active endpoint).
-    var outboundID: UUID?
+    public var outboundID: UUID?
 
-    var matchesSomething: Bool {
+    public var matchesSomething: Bool {
         !domains.isEmpty || !domainSuffixes.isEmpty || !domainKeywords.isEmpty
             || !ipCIDRs.isEmpty || !ports.isEmpty || !ruleSetTags.isEmpty
     }
 
-    init(id: UUID = UUID(), domains: [String] = [], domainSuffixes: [String] = [],
+    public init(id: UUID = UUID(), domains: [String] = [], domainSuffixes: [String] = [],
          domainKeywords: [String] = [], ipCIDRs: [String] = [], ports: [Int] = [],
          ruleSetTags: [String] = [], invert: Bool = false, action: Action = .route,
          outboundID: UUID? = nil) {
@@ -263,15 +272,15 @@ struct RoutingRule: Hashable, Sendable, Codable, Identifiable {
 }
 
 /// A remote rule-set the engine downloads and refreshes itself.
-struct RemoteRuleSet: Hashable, Sendable, Codable, Identifiable {
-    var id: UUID = UUID()
+public struct RemoteRuleSet: Hashable, Sendable, Codable, Identifiable {
+    public var id: UUID = UUID()
     /// Display name; the engine references the set by its generated tag.
-    var name: String
-    var url: String
+    public var name: String
+    public var url: String
     /// Seconds between refreshes; the engine default is one day.
-    var updateInterval: TimeInterval = 86400
+    public var updateInterval: TimeInterval = 86400
 
-    init(id: UUID = UUID(), name: String, url: String, updateInterval: TimeInterval = 86400) {
+    public init(id: UUID = UUID(), name: String, url: String, updateInterval: TimeInterval = 86400) {
         self.id = id
         self.name = name
         self.url = url
@@ -284,8 +293,8 @@ struct RemoteRuleSet: Hashable, Sendable, Codable, Identifiable {
 /// A bare outbound id cannot express "everything else is direct" or
 /// "everything else is refused", and an imported configuration says exactly
 /// that, so the target is a kind plus an optional id rather than just an id.
-struct FinalPolicy: Hashable, Sendable, Codable {
-    enum Kind: String, Codable, Sendable, CaseIterable {
+public struct FinalPolicy: Hashable, Sendable, Codable {
+    public enum Kind: String, Codable, Sendable, CaseIterable {
         /// Whatever the user has selected in the top selector.
         case active
         case direct
@@ -293,40 +302,45 @@ struct FinalPolicy: Hashable, Sendable, Codable {
         case outbound
     }
 
-    var kind: Kind = .active
+    public var kind: Kind = .active
     /// Target for `.outbound`; a server or group id. Ignored otherwise.
-    var outboundID: UUID?
+    public var outboundID: UUID?
 
-    static let active = FinalPolicy()
+    public static let active = FinalPolicy()
 
     /// True when this says nothing, which is what lets an existing stored or
     /// mirrored configuration round-trip byte for byte.
-    var isDefault: Bool { kind == .active && outboundID == nil }
+    public var isDefault: Bool { kind == .active && outboundID == nil }
+
+    public init(kind: Kind = .active, outboundID: UUID? = nil) {
+        self.kind = kind
+        self.outboundID = outboundID
+    }
 }
 
-struct TunnelConfiguration: Hashable, Sendable {
-    var servers: [TunnelServer]
-    var groups: [PolicyGroup] = []
-    var mtu: Int
-    var dnsResolvers: [DNSResolver]
-    var dnsHosts: [DNSHostMapping] = []
-    var fakeIPEnabled = false
+public struct TunnelConfiguration: Hashable, Sendable {
+    public var servers: [TunnelServer]
+    public var groups: [PolicyGroup] = []
+    public var mtu: Int
+    public var dnsResolvers: [DNSResolver]
+    public var dnsHosts: [DNSHostMapping] = []
+    public var fakeIPEnabled = false
     /// Domain suffixes that never receive fake addresses.
-    var fakeIPExclusions: [String] = []
+    public var fakeIPExclusions: [String] = []
     /// Ordered routing rules, evaluated before the final outbound.
-    var rules: [RoutingRule] = []
-    var ruleSets: [RemoteRuleSet] = []
+    public var rules: [RoutingRule] = []
+    public var ruleSets: [RemoteRuleSet] = []
     /// The catch-all that applies after `rules`.
-    var finalPolicy: FinalPolicy = .active
+    public var finalPolicy: FinalPolicy = .active
 
     /// Plain resolver addresses, for consumers that only need hosts
     /// (the system tunnel settings). Assigning converts to UDP resolvers.
-    var dnsAddresses: [String] {
+    public var dnsAddresses: [String] {
         get { dnsResolvers.map(\.server) }
         set { dnsResolvers = newValue.map { DNSResolver(server: $0) } }
     }
 
-    init(servers: [TunnelServer], groups: [PolicyGroup] = [], mtu: Int,
+    public init(servers: [TunnelServer], groups: [PolicyGroup] = [], mtu: Int,
          dnsAddresses: [String] = [], dnsResolvers: [DNSResolver]? = nil,
          dnsHosts: [DNSHostMapping] = [], fakeIPEnabled: Bool = false,
          fakeIPExclusions: [String] = [], rules: [RoutingRule] = [],
@@ -345,7 +359,7 @@ struct TunnelConfiguration: Hashable, Sendable {
         self.finalPolicy = finalPolicy
     }
 
-    static let `default` = TunnelConfiguration(
+    public static let `default` = TunnelConfiguration(
         servers: [
             TunnelServer(name: "Primary", host: "203.0.113.10", port: 443),
         ],
@@ -353,18 +367,18 @@ struct TunnelConfiguration: Hashable, Sendable {
         dnsAddresses: ["1.1.1.1", "8.8.8.8"]
     )
 
-    static let empty = TunnelConfiguration(servers: [], mtu: 1500, dnsAddresses: ["1.1.1.1", "8.8.8.8"])
+    public static let empty = TunnelConfiguration(servers: [], mtu: 1500, dnsAddresses: ["1.1.1.1", "8.8.8.8"])
 }
 
 extension TunnelConfiguration: Codable {
-    enum CodingKeys: String, CodingKey {
+    public enum CodingKeys: String, CodingKey {
         case servers, groups, mtu
         case dnsResolvers, dnsHosts, fakeIPEnabled, fakeIPExclusions
         case rules, ruleSets, finalPolicy
         case dnsAddresses
     }
 
-    func encode(to encoder: Encoder) throws {
+    public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(servers, forKey: .servers)
         try container.encode(groups, forKey: .groups)
@@ -388,7 +402,7 @@ extension TunnelConfiguration: Codable {
     /// persistence format, so older saved configurations decode with
     /// defaults; the original plain `dnsAddresses` list converts to UDP
     /// resolvers.
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         servers = try container.decode([TunnelServer].self, forKey: .servers)
         groups = try container.decodeIfPresent([PolicyGroup].self, forKey: .groups) ?? []
