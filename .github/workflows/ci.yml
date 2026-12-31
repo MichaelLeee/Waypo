@@ -32,14 +32,14 @@ jobs:
         run: |
           set -eo pipefail
           for target in WaypoMac WaypoHarness WaypoTunnelMac; do
-            xcodebuild -project Waypo.xcodeproj -target "$target" -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 \
+            xcodebuild -project Waypo.xcodeproj -scheme "$target" SYMROOT="$PWD/build" -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 \
               | tee "build-$target.log"
           done
 
       - name: Build iOS target
         run: |
           set -eo pipefail
-          xcodebuild -project Waypo.xcodeproj -target Waypo -configuration Debug -sdk iphonesimulator build CODE_SIGNING_ALLOWED=NO 2>&1 \
+          xcodebuild -project Waypo.xcodeproj -scheme Waypo SYMROOT="$PWD/build" -configuration Debug -sdk iphonesimulator build CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee build-Waypo-ios.log
 
       - name: Run tests
@@ -165,15 +165,15 @@ jobs:
           exec > >(tee "$RUNNER_TEMP/extensions.log") 2>&1
           SLICE=$(find Core/Libbox.xcframework -maxdepth 1 -type d -name 'macos*' -exec basename {} \; | sort | head -1)
           echo "macOS slice: $SLICE"
-          xcodebuild -project Waypo.xcodeproj -target WaypoTunnelMac -configuration Debug build CODE_SIGNING_ALLOWED=NO \
+          xcodebuild -project Waypo.xcodeproj -scheme WaypoTunnelMac SYMROOT="$PWD/build" -configuration Debug build CODE_SIGNING_ALLOWED=NO \
             "FRAMEWORK_SEARCH_PATHS=\$(SRCROOT)/Core/Libbox.xcframework/$SLICE" \
             "OTHER_LDFLAGS=-F\$(SRCROOT)/Core/Libbox.xcframework/$SLICE -framework Libbox -framework IOUSBHost -framework SystemConfiguration -framework CoreWLAN -lresolv -lbsm"
-          xcodebuild -project Waypo.xcodeproj -target WaypoMac -configuration Debug build CODE_SIGNING_ALLOWED=NO \
+          xcodebuild -project Waypo.xcodeproj -scheme WaypoMac SYMROOT="$PWD/build" -configuration Debug build CODE_SIGNING_ALLOWED=NO \
             "FRAMEWORK_SEARCH_PATHS=\$(SRCROOT)/Core/Libbox.xcframework/$SLICE" \
             "OTHER_LDFLAGS=-F\$(SRCROOT)/Core/Libbox.xcframework/$SLICE -framework Libbox -framework IOUSBHost -framework SystemConfiguration -framework CoreWLAN -lresolv -lbsm"
           SIM_SLICE=$(find Core/Libbox.xcframework -maxdepth 1 -type d -name 'ios*simulator*' -exec basename {} \; | sort | head -1)
           echo "iOS simulator slice: $SIM_SLICE"
-          xcodebuild -project Waypo.xcodeproj -target WaypoTunnel -configuration Debug -sdk iphonesimulator build CODE_SIGNING_ALLOWED=NO \
+          xcodebuild -project Waypo.xcodeproj -scheme WaypoTunnel SYMROOT="$PWD/build" -configuration Debug -sdk iphonesimulator build CODE_SIGNING_ALLOWED=NO \
             "FRAMEWORK_SEARCH_PATHS=\$(SRCROOT)/Core/Libbox.xcframework/$SIM_SLICE" \
             "OTHER_LDFLAGS=-F\$(SRCROOT)/Core/Libbox.xcframework/$SIM_SLICE -framework Libbox"
 
@@ -190,10 +190,10 @@ jobs:
           set -e
           SLICE=$(find Core/Libbox.xcframework -maxdepth 1 -type d -name 'macos*' -exec basename {} \; | sort | head -1)
           echo "macOS slice: $SLICE"
-          xcodebuild -project Waypo.xcodeproj -target WaypoHarness -configuration Debug build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+          xcodebuild -project Waypo.xcodeproj -scheme WaypoHarness SYMROOT="$PWD/build" -configuration Debug build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             "FRAMEWORK_SEARCH_PATHS=\$(SRCROOT)/Core/Libbox.xcframework/$SLICE" \
             "OTHER_LDFLAGS=-F\$(SRCROOT)/Core/Libbox.xcframework/$SLICE -framework Libbox -framework IOUSBHost -framework SystemConfiguration -framework CoreWLAN -lresolv -lbsm"
-          HARNESS_DIR=$(xcodebuild -project Waypo.xcodeproj -target WaypoHarness -configuration Debug -showBuildSettings ARCHS=arm64 ONLY_ACTIVE_ARCH=YES 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR/{print $3}')
+          HARNESS_DIR=$(xcodebuild -project Waypo.xcodeproj -scheme WaypoHarness SYMROOT="$PWD/build" -configuration Debug -showBuildSettings ARCHS=arm64 ONLY_ACTIVE_ARCH=YES 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR/{print $3}')
           sudo "$HARNESS_DIR/WaypoHarness" --self-test
 
       # Release, not Debug: a Debug build inflates both the binary and the
@@ -213,10 +213,10 @@ jobs:
           set -e
           SLICE=$(find Core/Libbox.xcframework -maxdepth 1 -type d -name 'macos*' -exec basename {} \; | sort | head -1)
           echo "macOS slice: $SLICE"
-          xcodebuild -project Waypo.xcodeproj -target WaypoHarness -configuration Release build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+          xcodebuild -project Waypo.xcodeproj -scheme WaypoHarness SYMROOT="$PWD/build" -configuration Release build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             "FRAMEWORK_SEARCH_PATHS=\$(SRCROOT)/Core/Libbox.xcframework/$SLICE" \
             "OTHER_LDFLAGS=-F\$(SRCROOT)/Core/Libbox.xcframework/$SLICE -framework Libbox -framework IOUSBHost -framework SystemConfiguration -framework CoreWLAN -lresolv -lbsm"
-          HARNESS_DIR=$(xcodebuild -project Waypo.xcodeproj -target WaypoHarness -configuration Release -showBuildSettings ARCHS=arm64 ONLY_ACTIVE_ARCH=YES 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR/{print $3}')
+          HARNESS_DIR=$(xcodebuild -project Waypo.xcodeproj -scheme WaypoHarness SYMROOT="$PWD/build" -configuration Release -showBuildSettings ARCHS=arm64 ONLY_ACTIVE_ARCH=YES 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR/{print $3}')
           sudo "$HARNESS_DIR/WaypoHarness" --footprint --limit-mb 50 2>&1 | tee "$RUNNER_TEMP/footprint.txt" || true
           {
             echo '### Extension memory footprint'
