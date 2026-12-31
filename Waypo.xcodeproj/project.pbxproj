@@ -14,13 +14,13 @@
 		AA0000000000000000000051 /* WaypoTunnelMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000B /* WaypoTunnelMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FB23359630E60DBB0080A778 /* Waypo.icon in Resources */ = {isa = PBXBuildFile; fileRef = FB23359530E60DBB0080A778 /* Waypo.icon */; };
 		FB23359730E60DBB0080A778 /* Waypo.icon in Resources */ = {isa = PBXBuildFile; fileRef = FB23359530E60DBB0080A778 /* Waypo.icon */; };
-		AA0000000000000000000003 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* WaypoModel */; };
-		AA0000000000000000000005 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000004 /* WaypoModel */; };
-		AA0000000000000000000007 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000006 /* WaypoModel */; };
-		AA0000000000000000000009 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000008 /* WaypoModel */; };
-		AA000000000000000000000B /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA000000000000000000000A /* WaypoModel */; };
-		AA000000000000000000000D /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA000000000000000000000C /* WaypoModel */; };
-		AA000000000000000000000F /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = AA000000000000000000000E /* WaypoModel */; };
+		BD77C0DE0000000000000003 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE0000000000000002 /* WaypoModel */; };
+		BD77C0DE0000000000000005 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE0000000000000004 /* WaypoModel */; };
+		BD77C0DE0000000000000007 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE0000000000000006 /* WaypoModel */; };
+		BD77C0DE0000000000000009 /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE0000000000000008 /* WaypoModel */; };
+		BD77C0DE000000000000000B /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE000000000000000A /* WaypoModel */; };
+		BD77C0DE000000000000000D /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE000000000000000C /* WaypoModel */; };
+		BD77C0DE000000000000000F /* WaypoModel in Frameworks */ = {isa = PBXBuildFile; productRef = BD77C0DE000000000000000E /* WaypoModel */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -171,7 +171,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA0000000000000000000003 /* WaypoModel in Frameworks */,
+				BD77C0DE0000000000000003 /* WaypoModel in Frameworks */,
 				4CB32165304F20D6003DEFBC /* SwiftUI.framework in Frameworks */,
 				4CB32163304F20D6003DEFBC /* WidgetKit.framework in Frameworks */,
 			);
@@ -181,7 +181,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA0000000000000000000005 /* WaypoModel in Frameworks */,
+				BD77C0DE0000000000000005 /* WaypoModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -189,7 +189,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA0000000000000000000007 /* WaypoModel in Frameworks */,
+				BD77C0DE0000000000000007 /* WaypoModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,7 +197,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA0000000000000000000009 /* WaypoModel in Frameworks */,
+				BD77C0DE0000000000000009 /* WaypoModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -205,7 +205,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA000000000000000000000B /* WaypoModel in Frameworks */,
+				BD77C0DE000000000000000B /* WaypoModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -213,7 +213,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA000000000000000000000D /* WaypoModel in Frameworks */,
+				BD77C0DE000000000000000D /* WaypoModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -221,7 +221,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA000000000000000000000F /* WaypoModel in Frameworks */,
+				BD77C0DE000000000000000F /* WaypoModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -289,7 +289,7 @@
 			);
 			name = WaypoWidgetExtension;
 			packageProductDependencies = (
-				AA0000000000000000000002 /* WaypoModel */,
+				BD77C0DE0000000000000002 /* WaypoModel */,
 			);
 			productName = WaypoWidgetExtension;
 			productReference = 4CB32160304F20D6003DEFBC /* WaypoWidgetExtension.appex */;
@@ -316,7 +316,7 @@
 			);
 			name = Waypo;
 			packageProductDependencies = (
-				AA0000000000000000000004 /* WaypoModel */,
+				BD77C0DE0000000000000004 /* WaypoModel */,
 			);
 			productName = Waypo;
 			productReference = AA0000000000000000000008 /* Waypo.app */;
@@ -342,7 +342,7 @@
 			);
 			name = WaypoMac;
 			packageProductDependencies = (
-				AA0000000000000000000006 /* WaypoModel */,
+				BD77C0DE0000000000000006 /* WaypoModel */,
 			);
 			productName = WaypoMac;
 			productReference = AA0000000000000000000009 /* WaypoMac.app */;
@@ -366,7 +366,7 @@
 			);
 			name = WaypoTunnel;
 			packageProductDependencies = (
-				AA0000000000000000000008 /* WaypoModel */,
+				BD77C0DE0000000000000008 /* WaypoModel */,
 			);
 			productName = WaypoTunnel;
 			productReference = AA000000000000000000000A /* WaypoTunnel.appex */;
@@ -390,7 +390,7 @@
 			);
 			name = WaypoTunnelMac;
 			packageProductDependencies = (
-				AA000000000000000000000A /* WaypoModel */,
+				BD77C0DE000000000000000A /* WaypoModel */,
 			);
 			productName = WaypoTunnelMac;
 			productReference = AA000000000000000000000B /* WaypoTunnelMac.appex */;
@@ -414,7 +414,7 @@
 			);
 			name = WaypoHarness;
 			packageProductDependencies = (
-				AA000000000000000000000C /* WaypoModel */,
+				BD77C0DE000000000000000C /* WaypoModel */,
 			);
 			productName = WaypoHarness;
 			productReference = AA000000000000000000000C /* WaypoHarness */;
@@ -437,7 +437,7 @@
 			);
 			name = WaypoTests;
 			packageProductDependencies = (
-				AA000000000000000000000E /* WaypoModel */,
+				BD77C0DE000000000000000E /* WaypoModel */,
 			);
 			productName = WaypoTests;
 			productReference = AA000000000000000000005B /* WaypoTests.xctest */;
@@ -482,7 +482,7 @@
 			);
 			mainGroup = AA0000000000000000000002;
 			packageReferences = (
-				AA0000000000000000000001 /* WaypoModel */,
+				BD77C0DE0000000000000001 /* WaypoModel */,
 			);
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
@@ -1208,38 +1208,38 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		AA0000000000000000000001 /* WaypoModel */ = {
+		BD77C0DE0000000000000001 /* WaypoModel */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/WaypoModel;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		AA0000000000000000000002 /* WaypoModel */ = {
+		BD77C0DE0000000000000002 /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
-		AA0000000000000000000004 /* WaypoModel */ = {
+		BD77C0DE0000000000000004 /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
-		AA0000000000000000000006 /* WaypoModel */ = {
+		BD77C0DE0000000000000006 /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
-		AA0000000000000000000008 /* WaypoModel */ = {
+		BD77C0DE0000000000000008 /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
-		AA000000000000000000000A /* WaypoModel */ = {
+		BD77C0DE000000000000000A /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
-		AA000000000000000000000C /* WaypoModel */ = {
+		BD77C0DE000000000000000C /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
-		AA000000000000000000000E /* WaypoModel */ = {
+		BD77C0DE000000000000000E /* WaypoModel */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WaypoModel;
 		};
