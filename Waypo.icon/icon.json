@@ -1,13 +1,20 @@
 {
   "fill" : {
-    "automatic-gradient" : "extended-srgb:0.00000,0.53333,1.00000,1.00000"
+    "automatic-gradient" : "extended-gray:1.00000,1.00000"
   },
   "groups" : [
     {
       "layers" : [
         {
-          "image-name" : "waypo_logo_app.png",
-          "name" : "waypo_logo_app"
+          "image-name" : "waypo-new-origin-gradient-4096px.png",
+          "name" : "waypo-new-origin-gradient-4096px",
+          "position" : {
+            "scale" : 0.4,
+            "translation-in-points" : [
+              0,
+              76.79999999999995
+            ]
+          }
         }
       ],
       "shadow" : {
