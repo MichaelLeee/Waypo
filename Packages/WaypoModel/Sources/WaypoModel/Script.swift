@@ -271,3 +271,43 @@ extension KeyedDecodingContainer {
         return T(rawValue: raw)
     }
 }
+
+/// Ceilings on everything a script can accumulate.
+public enum ScriptLimits {
+    public static let history = 100
+    public static let outputBytes = 8 * 1024
+    public static let logBytes = 2 * 1024
+    public static let persistentKeys = 256
+    public static let persistentBytes = 256 * 1024
+
+    /// Truncates to at most `limit` UTF-8 bytes without splitting a
+    /// character, marking the cut with an ellipsis.
+    public static func truncate(_ text: String, toUTF8Bytes limit: Int) -> String {
+        guard text.utf8.count > limit else { return text }
+        guard limit >= 3 else { return "" }
+        let budget = limit - 3
+        var kept = ""
+        var used = 0
+        for character in text {
+            let size = String(character).utf8.count
+            if used + size > budget { break }
+            kept.append(character)
+            used += size
+        }
+        return kept + "…"
+    }
+
+    /// Keeps the leading lines that fit the total byte budget. A line that
+    /// does not fit is dropped whole rather than cut mid-line.
+    public static func truncateLog(_ lines: [String]) -> [String] {
+        var kept: [String] = []
+        var used = 0
+        for line in lines {
+            let size = line.utf8.count + 1
+            if used + size > logBytes { break }
+            kept.append(line)
+            used += size
+        }
+        return kept
+    }
+}
