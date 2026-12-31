@@ -62,6 +62,8 @@ jobs:
           NEWEST=$(ls -t build-*.log test.log 2>/dev/null | head -1)
           grep -haE 'error: |recorded an issue|✘ |failed after' build-*.log test.log 2>/dev/null \
             | sort -u | head -40 > failures.txt || true
+          # Xcode puts the reason on the lines after this one.
+          grep -haA8 'Could not resolve package' build-*.log 2>/dev/null | head -12 >> failures.txt || true
           # Nothing matched the usual shapes, so fall back to the tail of the
           # most recently written log rather than reporting silence.
           if [ ! -s failures.txt ]; then
