@@ -678,7 +678,7 @@ final class TunnelController {
     }
 
     private static func identity(_ server: TunnelServer) -> String {
-        "\(server.host):\(server.port):\(server.transport)"
+        "\(server.host):\(server.port):\(server.transport):\(server.credentials ?? ""):\(server.uuid ?? "")"
     }
 
     /// The shortest interval a source may be re-read at, so a stray value
@@ -715,13 +715,14 @@ final class TunnelController {
 
     func checkLatency(for id: TunnelServer.ID) async {
         guard let server = configuration.servers.first(where: { $0.id == id }) else { return }
+        guard ServerLatency.canMeasure(server.transport) else { return }
         latencies[id] = await ServerLatency.measure(host: server.host, port: server.port)
     }
 
     func checkAllLatencies() async {
         isTestingLatency = true
         defer { isTestingLatency = false }
-        let servers = configuration.servers
+        let servers = configuration.servers.filter { ServerLatency.canMeasure($0.transport) }
         let results = await withTaskGroup(of: (TunnelServer.ID, Double?).self) { group in
             for server in servers {
                 group.addTask {

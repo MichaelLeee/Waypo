@@ -1221,3 +1221,12 @@ struct RoutingPresetTests {
         #expect(RoutingPreset.apple.adding(to: once).count == 1)
     }
 }
+
+@Suite
+struct LatencySupportTests {
+    @Test
+    func udpProtocolsAreNotProbed() {
+        #expect(ServerLatency.canMeasure("shadowsocks"))
+        #expect(!ServerLatency.canMeasure("hysteria2"))
+    }
+}

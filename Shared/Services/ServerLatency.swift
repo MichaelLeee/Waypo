@@ -25,6 +25,12 @@ enum ServerLatency {
         }
     }
 
+    /// A TCP probe says nothing about protocols that run over UDP, and would
+    /// report a healthy server as failed, so those are left untested.
+    static func canMeasure(_ transport: String) -> Bool {
+        !["hysteria2", "tuic", "wireguard"].contains(transport)
+    }
+
     /// Returns the handshake time in milliseconds, or nil on failure/timeout.
     static func measure(host: String, port: Int, timeout: TimeInterval = 5) async -> Double? {
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)), endpointPort != .any else {
