@@ -22,3 +22,4 @@ Core/Libbox.xcframework/
 !Packages/
 !Packages/**
 Packages/**/.build/
+Packages/**/build/
