@@ -367,6 +367,17 @@ final class TunnelController {
 
     // MARK: - Rules
 
+    /// Pasted rules go on top, because the first match wins.
+    func addRules(fromText text: String) -> (added: Int, notes: [String]) {
+        let parsed = ConfigurationImport.rules(fromText: text, for: configuration)
+        configuration.rules = parsed.rules + configuration.rules
+        if let finalPolicy = parsed.finalPolicy {
+            configuration.finalPolicy = finalPolicy
+        }
+        save()
+        return (parsed.rules.count, parsed.notes)
+    }
+
     func updateRules(_ rules: [RoutingRule]) {
         configuration.rules = rules
         persist()

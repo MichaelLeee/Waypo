@@ -599,3 +599,27 @@ enum ConfigurationImport {
         return nil
     }
 }
+
+extension ConfigurationImport {
+    /// Rule lines as written in Clash YAML or a Shadowrocket `[Rule]` section.
+    static func rules(fromText text: String, for configuration: TunnelConfiguration)
+        -> (rules: [RoutingRule], finalPolicy: FinalPolicy?, notes: [String]) {
+        var lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        // From a whole .conf file, keep only the rule section.
+        if let start = lines.firstIndex(of: "[Rule]") {
+            lines = Array(lines[(start + 1)...].prefix { !$0.hasPrefix("[") })
+        }
+        lines = lines.compactMap { line in
+            let line = line.hasPrefix("- ") ? String(line.dropFirst(2)) : line
+            if line.isEmpty || line.hasPrefix("#") || line.hasPrefix("//") || line == "rules:" { return nil }
+            return line.hasPrefix("FINAL,") ? "MATCH," + line.dropFirst(6) : line
+        }
+        var targets: [String: UUID] = [:]
+        for server in configuration.servers { targets[server.name] = server.id }
+        for group in configuration.groups { targets[group.name] = group.id }
+        let (rules, finalPolicy, notices) = parseRules(lines, ruleSetTagByName: [:], outboundIDByName: targets)
+        // "PROXY" means the active selection, which is what an unknown name gets.
+        let notes = notices.map(\.detail).filter { !$0.contains("“PROXY”") }
+        return (rules, lines.contains { $0.hasPrefix("MATCH,") } ? finalPolicy : nil, notes)
+    }
+}

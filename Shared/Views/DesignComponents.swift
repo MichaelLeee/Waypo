@@ -110,6 +110,8 @@ extension View {
     func editorToolbar(isSaveDisabled: Bool = false,
                        onSave: @escaping () -> Void) -> some View {
         modifier(EditorToolbar(isSaveDisabled: isSaveDisabled, onSave: onSave))
+            // Grouped forms scroll on the Mac; the default style clips.
+            .formStyle(.grouped)
             .panelSize()
     }
 

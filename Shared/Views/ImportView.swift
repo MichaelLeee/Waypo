@@ -68,7 +68,7 @@ struct ImportView: View {
     @ViewBuilder
     private var sourceSection: some View {
         Section {
-            TextField("https://example.com/list.txt", text: $urlString)
+            TextField("Subscription URL", text: $urlString)
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
 #if os(iOS)

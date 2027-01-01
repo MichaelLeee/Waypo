@@ -6,6 +6,7 @@ struct RulesView: View {
     var controller: TunnelController
 
     @Environment(\.dismiss) private var dismiss
+    @State private var pasting = false
     @State private var editingRule: RoutingRule?
     @State private var showingNewRule = false
     @State private var editingRuleSet: RemoteRuleSet?
@@ -33,6 +34,10 @@ struct RulesView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
+                }
+                ToolbarItem {
+                    Button("Paste Rules") { pasting = true }
+                        .sheet(isPresented: $pasting) { PasteRulesView(controller: controller) }
                 }
                 ToolbarItem {
                     Menu("Presets") {
@@ -479,5 +484,38 @@ struct RuleSetEditorView: View {
         }
         onSave(set)
         dismiss()
+    }
+}
+
+private struct PasteRulesView: View {
+    var controller: TunnelController
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var result = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("One rule per line, for example:")
+            Text(verbatim: "DOMAIN-SUFFIX,apple.com,DIRECT\nDOMAIN-KEYWORD,ads,REJECT\nFINAL,PROXY")
+                .font(.callout.monospaced())
+                .foregroundStyle(Palette.neutral)
+            TextEditor(text: $text)
+                .font(.body.monospaced())
+                .autocorrectionDisabled()
+                .frame(minHeight: 220)
+            Text(result).font(.footnote)
+            HStack {
+                Button("Close") { dismiss() }
+                Spacer()
+                Button("Add Rules") {
+                    let outcome = controller.addRules(fromText: text)
+                    result = (["Added \(outcome.added) rules."] + outcome.notes.prefix(5)).joined(separator: "\n")
+                    text = ""
+                }
+                .disabled(text.isEmpty)
+            }
+        }
+        .padding()
+        .panelSize()
     }
 }

@@ -1230,3 +1230,17 @@ struct LatencySupportTests {
         #expect(!ServerLatency.canMeasure("hysteria2"))
     }
 }
+
+@Suite
+struct RuleTextTests {
+    @Test
+    func readsTheRuleSectionOfAConf() {
+        let text = "[General]\nx = 1\n[Rule]\n# note\nDOMAIN-SUFFIX,apple.com,DIRECT\nDOMAIN,a.example,PROXY\nFINAL,DIRECT\n[Host]"
+
+        let parsed = ConfigurationImport.rules(fromText: text, for: .empty)
+
+        #expect(parsed.rules.count == 2)
+        #expect(parsed.finalPolicy?.kind == .direct)
+        #expect(parsed.notes.isEmpty)
+    }
+}

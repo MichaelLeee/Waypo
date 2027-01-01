@@ -51,7 +51,10 @@ struct GroupsView: View {
         List {
             ForEach(controller.configuration.groups) { group in
                 Section {
-                    ForEach(members(of: group)) { entry in
+                    // By name, so choosing a member does not move it.
+                    ForEach(members(of: group).sorted {
+                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                    }) { entry in
                         MemberRow(entry: entry, canSelect: group.kind == .select)
                             .contentShape(Rectangle())
                             .onTapGesture {
