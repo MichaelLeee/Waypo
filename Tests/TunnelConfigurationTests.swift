@@ -1244,3 +1244,20 @@ struct RuleTextTests {
         #expect(parsed.notes.isEmpty)
     }
 }
+
+@Suite
+struct RuleTextRoundTripTests {
+    @Test
+    func listsExpandMergeAndWriteBack() {
+        let list = RuleText.lines(fromList: "# ads\n.ads.example\nDOMAIN,t.example\nUSER-AGENT,x*", policy: "REJECT")
+        #expect(list.skipped == 1)
+
+        var configuration = TunnelConfiguration.empty
+        configuration.rules = RuleText.merged(
+            ConfigurationImport.rules(fromText: list.lines.joined(separator: "\n"), for: configuration).rules)
+
+        #expect(configuration.rules.count == 1)
+        #expect(RuleText.write(configuration)
+            == "DOMAIN,t.example,REJECT\nDOMAIN-SUFFIX,ads.example,REJECT\nFINAL,PROXY")
+    }
+}

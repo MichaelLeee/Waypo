@@ -36,8 +36,8 @@ struct RulesView: View {
                     Button("Done") { dismiss() }
                 }
                 ToolbarItem {
-                    Button("Paste Rules") { pasting = true }
-                        .sheet(isPresented: $pasting) { PasteRulesView(controller: controller) }
+                    Button("Edit as Text") { pasting = true }
+                        .sheet(isPresented: $pasting) { RuleTextView(controller: controller) }
                 }
                 ToolbarItem {
                     Menu("Presets") {
@@ -487,35 +487,40 @@ struct RuleSetEditorView: View {
     }
 }
 
-private struct PasteRulesView: View {
+private struct RuleTextView: View {
     var controller: TunnelController
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
-    @State private var result = ""
+    @State private var message = ""
+    @State private var saving = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("One rule per line, for example:")
-            Text(verbatim: "DOMAIN-SUFFIX,apple.com,DIRECT\nDOMAIN-KEYWORD,ads,REJECT\nFINAL,PROXY")
+            Text("One rule per line. The first match wins.")
+            Text(verbatim: "DOMAIN-SUFFIX,apple.com,DIRECT\nRULE-SET,https://…/ads.list,REJECT\nFINAL,PROXY")
                 .font(.callout.monospaced())
                 .foregroundStyle(Palette.neutral)
             TextEditor(text: $text)
                 .font(.body.monospaced())
                 .autocorrectionDisabled()
-                .frame(minHeight: 220)
-            Text(result).font(.footnote)
+                .frame(minHeight: 260)
+            Text(message).font(.footnote)
             HStack {
                 Button("Close") { dismiss() }
                 Spacer()
-                Button("Add Rules") {
-                    let outcome = controller.addRules(fromText: text)
-                    result = (["Added \(outcome.added) rules."] + outcome.notes.prefix(5)).joined(separator: "\n")
-                    text = ""
+                if saving { ProgressView().controlSize(.small) }
+                Button("Save") {
+                    saving = true
+                    Task {
+                        message = await controller.saveRuleText(text).message
+                        saving = false
+                    }
                 }
-                .disabled(text.isEmpty)
+                .disabled(saving)
             }
         }
         .padding()
         .panelSize()
+        .onAppear { text = controller.ruleText() }
     }
 }

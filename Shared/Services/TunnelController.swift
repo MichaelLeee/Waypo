@@ -367,15 +367,31 @@ final class TunnelController {
 
     // MARK: - Rules
 
-    /// Pasted rules go on top, because the first match wins.
-    func addRules(fromText text: String) -> (added: Int, notes: [String]) {
-        let parsed = ConfigurationImport.rules(fromText: text, for: configuration)
-        configuration.rules = parsed.rules + configuration.rules
-        if let finalPolicy = parsed.finalPolicy {
-            configuration.finalPolicy = finalPolicy
+    private var ruleTextKey: String { "ruleText-\(activeProfileID.uuidString)" }
+
+    /// The text last saved, with its comments and list addresses, unless the
+    /// rules were changed elsewhere since.
+    func ruleText() -> String {
+        let current = RuleText.write(configuration)
+        let saved = UserDefaults.standard.stringArray(forKey: ruleTextKey)
+        return saved?.count == 2 && saved?[1] == current ? saved![0] : current
+    }
+
+    /// All or nothing: any bad line leaves the existing rules in place.
+    func saveRuleText(_ text: String) async -> (saved: Bool, message: String) {
+        let profile = activeProfileID
+        let expanded = await RuleText.expand(text)
+        let parsed = ConfigurationImport.rules(fromText: expanded.text, for: configuration)
+        let errors = expanded.errors + parsed.notes
+        guard errors.isEmpty, profile == activeProfileID else {
+            return (false, (["Not saved."] + errors.prefix(5)).joined(separator: "\n"))
         }
+        let kept = configuration.rules.filter { !RuleText.canWrite($0) }
+        configuration.rules = RuleText.merged(parsed.rules) + kept
+        configuration.finalPolicy = parsed.finalPolicy ?? .active
+        UserDefaults.standard.set([text, RuleText.write(configuration)], forKey: ruleTextKey)
         save()
-        return (parsed.rules.count, parsed.notes)
+        return (true, "Saved \(parsed.rules.count) rules. Skipped \(expanded.skipped) unsupported list lines.")
     }
 
     func updateRules(_ rules: [RoutingRule]) {
