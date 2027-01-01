@@ -2,20 +2,20 @@ import Foundation
 
 /// When a script fires. Both forms share one type, so dropping either later
 /// is a parser-only change.
-enum ScriptSchedule: Hashable, Sendable {
+public enum ScriptSchedule: Hashable, Sendable {
     /// Fires every N seconds, measured from the last scheduled fire.
     case interval(seconds: Int)
     /// Fires at wall-clock times described by a five-field cron expression.
     case cron(CronExpression)
 
     /// Floor below which an interval would fire continuously.
-    static let minimumIntervalSeconds = 10
+    public static let minimumIntervalSeconds = 10
     /// Ceiling that keeps an interval meaningful as a schedule.
-    static let maximumIntervalSeconds = 30 * 24 * 60 * 60
+    public static let maximumIntervalSeconds = 30 * 24 * 60 * 60
 
     /// Parses `every 30s` / `every 5m` / `every 1h` / `every 1d`, or a
     /// five-field cron expression.
-    static func parse(_ text: String) throws -> ScriptSchedule {
+    public static func parse(_ text: String) throws -> ScriptSchedule {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ScriptScheduleError.empty }
         if trimmed.lowercased().hasPrefix(Self.intervalPrefix) {
@@ -25,7 +25,7 @@ enum ScriptSchedule: Hashable, Sendable {
     }
 
     /// The first fire strictly after `date`, or nil when none is reachable.
-    func nextFireDate(after date: Date, calendar: Calendar = .current) -> Date? {
+    public func nextFireDate(after date: Date, calendar: Calendar = .current) -> Date? {
         switch self {
         case .interval(let seconds):
             return date.addingTimeInterval(TimeInterval(seconds))
@@ -77,7 +77,7 @@ extension ScriptSchedule: Codable {
         case kind, seconds, cron
     }
 
-    init(from decoder: any Decoder) throws {
+    public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(Kind.self, forKey: .kind) {
         case .interval:
@@ -87,7 +87,7 @@ extension ScriptSchedule: Codable {
         }
     }
 
-    func encode(to encoder: any Encoder) throws {
+    public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
         case .interval(let seconds):
@@ -102,23 +102,23 @@ extension ScriptSchedule: Codable {
 
 /// A five-field cron expression: minute, hour, day of month, month, day of
 /// week (0–7, both 0 and 7 meaning Sunday).
-struct CronExpression: Hashable, Sendable {
-    var minute: CronField
-    var hour: CronField
-    var dayOfMonth: CronField
-    var month: CronField
-    var dayOfWeek: CronField
+public struct CronExpression: Hashable, Sendable {
+    public var minute: CronField
+    public var hour: CronField
+    public var dayOfMonth: CronField
+    public var month: CronField
+    public var dayOfWeek: CronField
     /// What the user typed, kept for display.
-    var text: String
+    public var text: String
 
     /// Days `nextFireDate` will walk before giving up. A leap day is at most
     /// four years out, so this leaves a comfortable margin.
-    static let dayScanLimit = 1500
+    public static let dayScanLimit = 1500
 
     /// Rejects names, `L`, `W`, `#`, and any field count other than five.
     /// Supported per comma-separated item: `*`, `n`, `a-b`, `a/n`, `*/n`,
     /// `a-b/n`. Ranges must not wrap (`a <= b`).
-    static func parse(_ text: String) throws -> CronExpression {
+    public static func parse(_ text: String) throws -> CronExpression {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let fields = trimmed.split(whereSeparator: \.isWhitespace).map(String.init)
         guard fields.count == 5 else { throw ScriptScheduleError.fieldCount(fields.count) }
@@ -138,7 +138,7 @@ struct CronExpression: Hashable, Sendable {
     /// Vixie cron's rule: when both day-of-month and day-of-week are
     /// restricted, either matching is enough; when only one is, that one
     /// decides.
-    func matchesDay(_ day: Date, calendar: Calendar) -> Bool {
+    public func matchesDay(_ day: Date, calendar: Calendar) -> Bool {
         let components = calendar.dateComponents([.day, .month, .weekday], from: day)
         guard let dayOfMonthValue = components.day,
               let monthValue = components.month,
@@ -158,7 +158,7 @@ struct CronExpression: Hashable, Sendable {
 
     /// The first allowed wall-clock minute strictly after `date`, scanning
     /// forward a day at a time rather than minute by minute.
-    func nextFireDate(after date: Date, calendar: Calendar) -> Date? {
+    public func nextFireDate(after date: Date, calendar: Calendar) -> Date? {
         guard let earliest = Self.firstMinute(after: date, calendar: calendar),
               var day = calendar.dateInterval(of: .day, for: earliest)?.start
         else { return nil }
@@ -285,31 +285,31 @@ extension CronExpression: Codable {
     /// inspecting the App Group. A stored text that no longer parses throws,
     /// which `Script` already treats as "no schedule" rather than as a
     /// failure to decode the script around it.
-    init(from decoder: any Decoder) throws {
+    public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         self = try CronExpression.parse(try container.decode(String.self))
     }
 
-    func encode(to encoder: any Encoder) throws {
+    public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(text)
     }
 }
 
 /// One parsed cron field.
-struct CronField: Hashable, Sendable {
+public struct CronField: Hashable, Sendable {
     /// Allowed values, ascending and unique.
-    var values: [Int]
+    public var values: [Int]
     /// True only for a bare `*`, which the day-of-month/day-of-week
     /// combination rule depends on.
-    var isWildcard: Bool
+    public var isWildcard: Bool
 
-    func matches(_ value: Int) -> Bool {
+    public func matches(_ value: Int) -> Bool {
         values.contains(value)
     }
 }
 
-enum ScriptScheduleError: Error, Equatable, LocalizedError {
+public enum ScriptScheduleError: Error, Equatable, LocalizedError {
     case fieldCount(Int)
     case empty
     /// Field name, offending item.
@@ -318,7 +318,7 @@ enum ScriptScheduleError: Error, Equatable, LocalizedError {
     case invalidRange(String, String)
     case invalidInterval(String)
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .fieldCount(let count):
             return "A schedule needs five fields (minute, hour, day of month, month, day of week); this one has \(count)."
@@ -332,40 +332,6 @@ enum ScriptScheduleError: Error, Equatable, LocalizedError {
             return "“\(item)” is not a valid range for the \(field) field."
         case .invalidInterval(let text):
             return "“\(text)” is not a valid interval. Use a form like every 30m, between 10s and 30d."
-        }
-    }
-}
-
-enum ScriptScheduler {
-    /// The enabled cron and interval scripts whose next fire has arrived.
-    /// Measures from the last scheduled fire so a script that was missed
-    /// while the app was suspended fires once, not once per missed interval.
-    static func due(_ scripts: [Script], now: Date, calendar: Calendar = .current) -> [Script] {
-        scripts.filter { script in
-            guard script.isEnabled, let schedule = script.schedule else { return false }
-            let anchor = script.lastScheduledFireAt ?? script.createdAt
-            guard let next = schedule.nextFireDate(after: anchor, calendar: calendar) else {
-                return false
-            }
-            return next <= now
-        }
-    }
-
-    /// A short human description of a schedule, for the editor's summary line.
-    static func nextFireDescription(_ schedule: ScriptSchedule) -> String {
-        switch schedule {
-        case .interval(let seconds):
-            if seconds % 3600 == 0 {
-                let hours = seconds / 3600
-                return hours == 1 ? "Every hour" : "Every \(hours) hours"
-            }
-            if seconds % 60 == 0 {
-                let minutes = seconds / 60
-                return minutes == 1 ? "Every minute" : "Every \(minutes) minutes"
-            }
-            return "Every \(seconds) seconds"
-        case .cron(let expression):
-            return "Cron “\(expression.text)”"
         }
     }
 }

@@ -5,8 +5,8 @@ import Foundation
 /// `detail` is written once, here, as the sentence the user reads. Keeping it
 /// a plain string rather than a closure is what lets the whole report cross an
 /// `await` boundary and be encoded by a test.
-struct ImportNotice: Hashable, Sendable, Identifiable {
-    enum Severity: String, Sendable, CaseIterable {
+public struct ImportNotice: Hashable, Sendable, Identifiable {
+    public enum Severity: String, Sendable, CaseIterable {
         /// Something was interpreted differently than written.
         case info
         /// Something was approximated, or a setting was ignored.
@@ -17,7 +17,7 @@ struct ImportNotice: Hashable, Sendable, Identifiable {
         /// Ordered by how much the user needs to know, so the worst notice in
         /// a report is a single `max`. Declaration order is not significance
         /// order, so this is explicit.
-        var rank: Int {
+        public var rank: Int {
             switch self {
             case .info: return 0
             case .warning: return 1
@@ -25,7 +25,7 @@ struct ImportNotice: Hashable, Sendable, Identifiable {
             }
         }
 
-        var displayName: String {
+        public var displayName: String {
             switch self {
             case .info: return "Adjusted"
             case .warning: return "Approximated"
@@ -35,14 +35,14 @@ struct ImportNotice: Hashable, Sendable, Identifiable {
     }
 
     /// Which part of the document the notice is about.
-    enum Section: String, Sendable, CaseIterable {
+    public enum Section: String, Sendable, CaseIterable {
         case servers
         case groups
         case rules
         case ruleProviders
         case dns
 
-        var displayName: String {
+        public var displayName: String {
             switch self {
             case .servers: return "Servers"
             case .groups: return "Groups"
@@ -53,10 +53,16 @@ struct ImportNotice: Hashable, Sendable, Identifiable {
         }
     }
 
-    var id: UUID = UUID()
-    var severity: Severity
-    var section: Section
-    var detail: String
+    public var id: UUID = UUID()
+    public var severity: Severity
+    public var section: Section
+    public var detail: String
+
+    public init(severity: Severity, section: Section, detail: String) {
+        self.severity = severity
+        self.section = section
+        self.detail = detail
+    }
 }
 
 /// What an import produced, and everything about the document that did not
@@ -65,28 +71,30 @@ struct ImportNotice: Hashable, Sendable, Identifiable {
 /// The counts are what reached the profile; the notices are what did not.
 /// A report with counts and no notices means the document was understood
 /// exactly as written.
-struct ImportReport: Hashable, Sendable {
-    var serversImported = 0
-    var groupsImported = 0
-    var rulesImported = 0
-    var ruleProvidersImported = 0
-    var dnsConfigured = false
-    var notices: [ImportNotice] = []
+public struct ImportReport: Hashable, Sendable {
+    public var serversImported = 0
+    public var groupsImported = 0
+    public var rulesImported = 0
+    public var ruleProvidersImported = 0
+    public var dnsConfigured = false
+    public var notices: [ImportNotice] = []
 
-    var droppedCount: Int { notices.filter { $0.severity == .dropped }.count }
+    public init() {}
+
+    public var droppedCount: Int { notices.filter { $0.severity == .dropped }.count }
 
     /// The most serious thing that happened, or nil when nothing did.
-    var worstSeverity: ImportNotice.Severity? {
+    public var worstSeverity: ImportNotice.Severity? {
         notices.map(\.severity).max { $0.rank < $1.rank }
     }
 
-    var importedSomething: Bool {
+    public var importedSomething: Bool {
         serversImported > 0 || groupsImported > 0 || rulesImported > 0
             || ruleProvidersImported > 0 || dnsConfigured
     }
 
     /// One line for the list of what was imported, or why nothing was.
-    var summaryLine: String {
+    public var summaryLine: String {
         var parts: [String] = []
         if serversImported > 0 { parts.append(count(serversImported, "server")) }
         if groupsImported > 0 { parts.append(count(groupsImported, "group")) }
@@ -108,7 +116,7 @@ struct ImportReport: Hashable, Sendable {
 /// or a plain list of links, and the two land in different places. The cases
 /// are distinct so a caller cannot mistake "appended three servers" for
 /// "created a profile".
-enum ImportOutcome: Sendable, Equatable {
+public enum ImportOutcome: Sendable, Equatable {
     /// Links were appended to the profile that is already active.
     case servers(added: Int)
     /// A whole configuration became its own profile.

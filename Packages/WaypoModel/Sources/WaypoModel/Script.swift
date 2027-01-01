@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which trigger starts a script.
-enum ScriptKind: String, Codable, CaseIterable, Sendable {
+public enum ScriptKind: String, Codable, CaseIterable, Sendable {
     case manual
     case cron
     case event
@@ -9,7 +9,7 @@ enum ScriptKind: String, Codable, CaseIterable, Sendable {
 
 /// Lifecycle moments a script can subscribe to. Raw values are the stable
 /// wire names; the UI supplies its own copy.
-enum ScriptEvent: String, Codable, CaseIterable, Sendable {
+public enum ScriptEvent: String, Codable, CaseIterable, Sendable {
     case tunnelConnected = "tunnel.connected"
     case tunnelDisconnected = "tunnel.disconnected"
     case appLaunched = "app.launched"
@@ -17,13 +17,13 @@ enum ScriptEvent: String, Codable, CaseIterable, Sendable {
 }
 
 /// Where a script came from. Imported scripts never auto-run.
-enum ScriptOrigin: String, Codable, Sendable {
+public enum ScriptOrigin: String, Codable, Sendable {
     case user
     case imported
 }
 
 /// How a run ended.
-enum ScriptOutcome: String, Codable, Sendable {
+public enum ScriptOutcome: String, Codable, Sendable {
     case success
     case timeout
     case error
@@ -33,28 +33,28 @@ enum ScriptOutcome: String, Codable, Sendable {
 /// One script definition. Stored under its own App Group key rather than
 /// inside `TunnelConfiguration`, so script source is never serialized into
 /// the payload the packet tunnel provider reads.
-struct Script: Codable, Hashable, Sendable, Identifiable {
-    var id: UUID
-    var name: String
-    var kind: ScriptKind
-    var source: String
+public struct Script: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var kind: ScriptKind
+    public var source: String
     /// Plain global exposed to the script as `$argument`.
-    var argument: String?
+    public var argument: String?
     /// Present for `kind == .cron`.
-    var schedule: ScriptSchedule?
+    public var schedule: ScriptSchedule?
     /// Present for `kind == .event`.
-    var event: ScriptEvent?
-    var isEnabled: Bool
-    var origin: ScriptOrigin
-    var createdAt: Date
-    var updatedAt: Date
-    var lastRunAt: Date?
+    public var event: ScriptEvent?
+    public var isEnabled: Bool
+    public var origin: ScriptOrigin
+    public var createdAt: Date
+    public var updatedAt: Date
+    public var lastRunAt: Date?
     /// Anchor the scheduler measures the next fire from. Manual runs
     /// deliberately do not move it.
-    var lastScheduledFireAt: Date?
-    var lastOutcome: ScriptOutcome?
+    public var lastScheduledFireAt: Date?
+    public var lastOutcome: ScriptOutcome?
 
-    init(id: UUID = UUID(), name: String, kind: ScriptKind = .manual, source: String = "",
+    public init(id: UUID = UUID(), name: String, kind: ScriptKind = .manual, source: String = "",
          argument: String? = nil, schedule: ScriptSchedule? = nil, event: ScriptEvent? = nil,
          isEnabled: Bool = true, origin: ScriptOrigin = .user, createdAt: Date = Date(),
          updatedAt: Date = Date(), lastRunAt: Date? = nil,
@@ -75,7 +75,7 @@ struct Script: Codable, Hashable, Sendable, Identifiable {
         self.lastOutcome = lastOutcome
     }
 
-    enum CodingKeys: String, CodingKey {
+    public enum CodingKeys: String, CodingKey {
         case id, name, kind, source, argument, schedule, event, isEnabled, origin
         case createdAt, updatedAt, lastRunAt, lastScheduledFireAt, lastOutcome
     }
@@ -84,7 +84,7 @@ struct Script: Codable, Hashable, Sendable, Identifiable {
     /// written by an older build still decodes. A schedule that no longer
     /// parses (`try?` flattens the optional) leaves the script without one
     /// rather than failing the whole decode.
-    init(from decoder: any Decoder) throws {
+    public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
@@ -105,26 +105,26 @@ struct Script: Codable, Hashable, Sendable, Identifiable {
 
 /// One completed run, kept for the history list. `scriptName` is captured at
 /// run time so history survives the script being renamed or deleted.
-struct ScriptRunRecord: Codable, Hashable, Sendable, Identifiable {
-    enum Trigger: String, Codable, Hashable, Sendable {
+public struct ScriptRunRecord: Codable, Hashable, Sendable, Identifiable {
+    public enum Trigger: String, Codable, Hashable, Sendable {
         case manual
         case schedule
         case event
     }
 
-    var id: UUID
-    var scriptID: UUID
-    var scriptName: String
-    var trigger: Trigger
-    var startedAt: Date
-    var duration: TimeInterval
-    var outcome: ScriptOutcome
+    public var id: UUID
+    public var scriptID: UUID
+    public var scriptName: String
+    public var trigger: Trigger
+    public var startedAt: Date
+    public var duration: TimeInterval
+    public var outcome: ScriptOutcome
     /// Whatever `$done` produced, already truncated by the store.
-    var output: String?
+    public var output: String?
     /// Captured `console` output, oldest first.
-    var log: [String]
+    public var log: [String]
 
-    init(id: UUID = UUID(), scriptID: UUID, scriptName: String, trigger: Trigger,
+    public init(id: UUID = UUID(), scriptID: UUID, scriptName: String, trigger: Trigger,
          startedAt: Date, duration: TimeInterval, outcome: ScriptOutcome,
          output: String? = nil, log: [String] = []) {
         self.id = id
@@ -141,41 +141,58 @@ struct ScriptRunRecord: Codable, Hashable, Sendable, Identifiable {
 
 /// A network request a script asked for. The scheme is validated before
 /// anything is sent; only `http` and `https` are allowed through.
-struct ScriptHTTPRequest: Sendable {
-    enum Method: String, Sendable, CaseIterable {
+public struct ScriptHTTPRequest: Sendable {
+    public enum Method: String, Sendable, CaseIterable {
         case get = "GET"
         case post = "POST"
         case put = "PUT"
         case delete = "DELETE"
     }
 
-    var method: Method
-    var url: String
-    var headers: [String: String]
-    var body: String?
+    public var method: Method
+    public var url: String
+    public var headers: [String: String]
+    public var body: String?
+
+    public init(method: Method, url: String, headers: [String: String], body: String? = nil) {
+        self.method = method
+        self.url = url
+        self.headers = headers
+        self.body = body
+    }
 }
 
 /// What came back. A non-2xx status is still a response, not an error, so the
 /// script can decide what to do with it.
-struct ScriptHTTPResponse: Sendable {
-    var status: Int
-    var headers: [String: String]
-    var body: String
+public struct ScriptHTTPResponse: Sendable {
+    public var status: Int
+    public var headers: [String: String]
+    public var body: String
+
+    public init(status: Int, headers: [String: String], body: String) {
+        self.status = status
+        self.headers = headers
+        self.body = body
+    }
 }
 
 /// Why a request produced no response at all. `message` is what the script
 /// receives as its callback's error argument.
-struct ScriptHTTPError: Error, Sendable {
-    var message: String
+public struct ScriptHTTPError: Error, Sendable {
+    public var message: String
+
+    public init(message: String) {
+        self.message = message
+    }
 }
 
 /// The console channel a captured line came from.
-enum ScriptLogLevel: String, Sendable, CaseIterable {
+public enum ScriptLogLevel: String, Sendable, CaseIterable {
     case log
     case warn
     case error
 
-    var prefix: String {
+    public var prefix: String {
         switch self {
         case .log: ""
         case .warn: "[warn] "
@@ -187,38 +204,53 @@ enum ScriptLogLevel: String, Sendable, CaseIterable {
 /// A read-only snapshot of the app handed to a run as `$waypo`. Built on the
 /// main actor before the run starts, so a running script never reaches back
 /// into the controller.
-struct ScriptEnvironment: Codable, Sendable {
-    struct Server: Codable, Sendable {
-        var id: UUID
-        var name: String
-        var transport: String
+public struct ScriptEnvironment: Codable, Sendable {
+    public struct Server: Codable, Sendable {
+        public var id: UUID
+        public var name: String
+        public var transport: String
+
+        public init(id: UUID, name: String, transport: String) {
+            self.id = id
+            self.name = name
+            self.transport = transport
+        }
     }
 
-    var profile: String
+    public var profile: String
     /// One of `connected`, `connecting`, `disconnecting`, `disconnected`,
     /// `reasserting`, `invalid`. A plain string so a script can compare it
     /// without knowing the platform type behind it.
-    var status: String
-    var isActive: Bool
-    var activeServerID: UUID?
-    var version: String
-    var servers: [Server]
+    public var status: String
+    public var isActive: Bool
+    public var activeServerID: UUID?
+    public var version: String
+    public var servers: [Server]
 
-    static let empty = ScriptEnvironment(profile: "", status: "invalid",
+    public static let empty = ScriptEnvironment(profile: "", status: "invalid",
                                          isActive: false, activeServerID: nil,
                                          version: "", servers: [])
+
+    public init(profile: String, status: String, isActive: Bool, activeServerID: UUID? = nil, version: String, servers: [Server]) {
+        self.profile = profile
+        self.status = status
+        self.isActive = isActive
+        self.activeServerID = activeServerID
+        self.version = version
+        self.servers = servers
+    }
 }
 
 /// What one run produced. The caps are applied here so nothing downstream has
 /// to remember them.
-struct ScriptResult: Sendable {
-    var outcome: ScriptOutcome
-    var output: String?
+public struct ScriptResult: Sendable {
+    public var outcome: ScriptOutcome
+    public var output: String?
     /// Captured console lines, oldest first.
-    var log: [String]
-    var duration: TimeInterval
+    public var log: [String]
+    public var duration: TimeInterval
 
-    init(outcome: ScriptOutcome, output: String? = nil, log: [String] = [],
+    public init(outcome: ScriptOutcome, output: String? = nil, log: [String] = [],
          duration: TimeInterval) {
         self.outcome = outcome
         self.output = output.map {
@@ -233,9 +265,49 @@ extension KeyedDecodingContainer {
     /// Decodes a string-backed enum, returning nil when the key is absent,
     /// the value is the wrong shape, or the case no longer exists. Keeps a
     /// removed case from failing the decode of everything around it.
-    func decodeStringEnum<T: RawRepresentable>(_ type: T.Type, forKey key: Key) -> T?
+    public func decodeStringEnum<T: RawRepresentable>(_ type: T.Type, forKey key: Key) -> T?
     where T.RawValue == String {
         guard let raw = try? decode(String.self, forKey: key) else { return nil }
         return T(rawValue: raw)
+    }
+}
+
+/// Ceilings on everything a script can accumulate.
+public enum ScriptLimits {
+    public static let history = 100
+    public static let outputBytes = 8 * 1024
+    public static let logBytes = 2 * 1024
+    public static let persistentKeys = 256
+    public static let persistentBytes = 256 * 1024
+
+    /// Truncates to at most `limit` UTF-8 bytes without splitting a
+    /// character, marking the cut with an ellipsis.
+    public static func truncate(_ text: String, toUTF8Bytes limit: Int) -> String {
+        guard text.utf8.count > limit else { return text }
+        guard limit >= 3 else { return "" }
+        let budget = limit - 3
+        var kept = ""
+        var used = 0
+        for character in text {
+            let size = String(character).utf8.count
+            if used + size > budget { break }
+            kept.append(character)
+            used += size
+        }
+        return kept + "…"
+    }
+
+    /// Keeps the leading lines that fit the total byte budget. A line that
+    /// does not fit is dropped whole rather than cut mid-line.
+    public static func truncateLog(_ lines: [String]) -> [String] {
+        var kept: [String] = []
+        var used = 0
+        for line in lines {
+            let size = line.utf8.count + 1
+            if used + size > logBytes { break }
+            kept.append(line)
+            used += size
+        }
+        return kept
     }
 }

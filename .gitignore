@@ -17,3 +17,8 @@ netrc
 Core/.core-src/
 .core-src/
 Core/Libbox.xcframework/
+
+# Local packages are source, unlike the SwiftPM checkout folder above.
+!Packages/
+!Packages/**
+Packages/**/.build/
