@@ -1274,3 +1274,16 @@ struct FailoverTests {
         #expect(next == servers[2].id)
     }
 }
+
+@Suite
+struct BackupTests {
+    @Test
+    func roundTripNeedsTheRightPassword() throws {
+        let profile = TunnelProfile(name: "Home")
+        let set = ProfileSet(profiles: [profile], activeProfileID: profile.id)
+        let data = try Backup.seal(set, password: "correct horse")
+
+        #expect(try Backup.open(data, password: "correct horse").profiles == [profile])
+        #expect(throws: (any Error).self) { try Backup.open(data, password: "wrong password") }
+    }
+}

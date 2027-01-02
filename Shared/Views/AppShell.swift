@@ -144,7 +144,7 @@ private struct ProfilesPage: View {
 /// window and there is nothing to close.
 private struct SettingsPage: View {
     enum Panel: String, CaseIterable, Identifiable {
-        case groups = "Groups", dns = "DNS", scripts = "Scripts", logs = "Logs"
+        case groups = "Groups", dns = "DNS", scripts = "Scripts", logs = "Logs", backup = "Backup"
         var id: Self { self }
     }
 
@@ -168,6 +168,7 @@ private struct SettingsPage: View {
                 case .dns: DNSSettingsView(controller: controller)
                 case .scripts: ScriptListView(service: service)
                 case .logs: LogView(controller: controller)
+                case .backup: BackupView(controller: controller)
                 }
             }
             .formStyle(.grouped)

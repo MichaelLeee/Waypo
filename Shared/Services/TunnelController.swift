@@ -768,6 +768,25 @@ final class TunnelController {
         latencies = results
     }
 
+    func backup(password: String) throws -> Data {
+        persist()
+        return try Backup.seal(ProfileSet(profiles: profiles, activeProfileID: activeProfileID),
+                               password: password)
+    }
+
+    /// Adds the backed-up profiles beside the current ones, replacing nothing.
+    func restore(_ data: Data, password: String) throws -> Int {
+        let set = try Backup.open(data, password: password)
+        persist()
+        for profile in set.profiles {
+            profiles.append(TunnelProfile(name: uniqueProfileName(profile.name),
+                                          configuration: profile.configuration,
+                                          subscription: profile.subscription))
+        }
+        save()
+        return set.profiles.count
+    }
+
     private func persist() {
         guard let index = profiles.firstIndex(where: { $0.id == activeProfileID }) else { return }
         profiles[index].configuration = configuration
