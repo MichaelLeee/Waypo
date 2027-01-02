@@ -20,7 +20,7 @@ struct WaypoMacApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    static var lastRouting = AppDelegate.routing
+    @MainActor static var lastRouting = AppDelegate.routing
 
     /// Settings left behind by a crash or a forced quit.
     func applicationDidFinishLaunching(_ notification: Notification) {
