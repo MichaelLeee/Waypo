@@ -94,65 +94,84 @@ struct AppShell: View {
 private struct ProfilesPage: View {
     var controller: TunnelController
     @State private var name = ""
+    @State private var confirmingDelete = false
 
     var body: some View {
-        List {
-            ForEach(controller.profiles) { profile in
-                Button {
-                    controller.switchProfile(to: profile.id)
-                } label: {
-                    HStack {
-                        Text(profile.name)
-                        Spacer()
-                        if profile.id == controller.activeProfileID {
-                            Image(systemName: "checkmark")
+        Form {
+            Section("Profiles") {
+                ForEach(controller.profiles) { profile in
+                    Button {
+                        controller.switchProfile(to: profile.id)
+                    } label: {
+                        HStack {
+                            Label(profile.name, systemImage: "square.stack")
+                            Spacer()
+                            if profile.id == controller.activeProfileID {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Palette.accent)
+                            }
                         }
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
-            HStack {
-                TextField("New profile name", text: $name)
-                Button("Add") {
-                    controller.addProfile(named: name)
-                    name = ""
+            Section("New Profile") {
+                HStack {
+                    TextField("Name", text: $name)
+                    Button("Add") {
+                        controller.addProfile(named: name)
+                        name = ""
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Button("Delete Current Profile", role: .destructive) {
-                controller.deleteActiveProfile()
+            Section {
+                Button("Delete Current Profile", role: .destructive) {
+                    confirmingDelete = true
+                }
+                .disabled(controller.profiles.count < 2)
             }
-            .disabled(controller.profiles.count < 2)
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Delete this profile and its servers?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) { controller.deleteActiveProfile() }
         }
     }
 }
 
+/// The tool screens shown in place, so their toolbar buttons belong to the
+/// window and there is nothing to close.
 private struct SettingsPage: View {
     enum Panel: String, CaseIterable, Identifiable {
-        case groups = "Groups", dns = "DNS", scripts = "Scripts", logs = "Engine Logs"
+        case groups = "Groups", dns = "DNS", scripts = "Scripts", logs = "Logs"
         var id: Self { self }
     }
 
     var controller: TunnelController
     var service: ScriptService
-    @State private var panel: Panel?
+    @State private var panel = Panel.groups
 
     var body: some View {
-        List(Panel.allCases) { item in
-            Button(item.rawValue) { panel = item }
-        }
-        .sheet(item: $panel) { item in
+        VStack(spacing: 0) {
+            Picker("Section", selection: $panel) {
+                ForEach(Panel.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 420)
+            .padding()
+
             Group {
-                switch item {
+                switch panel {
                 case .groups: GroupsView(controller: controller)
                 case .dns: DNSSettingsView(controller: controller)
                 case .scripts: ScriptListView(service: service)
                 case .logs: LogView(controller: controller)
                 }
             }
-            .environment(\.isPage, false)
-            .panelSize()
+            .formStyle(.grouped)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

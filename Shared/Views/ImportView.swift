@@ -43,6 +43,7 @@ struct ImportView: View {
                     }
                 }
             }
+            .formStyle(.grouped)
             .navigationTitle("Import")
             .inlineTitleOnIOS()
             .toolbar {
