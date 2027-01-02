@@ -8,12 +8,11 @@ struct WaypoMacApp: App {
     var body: some Scene {
         WindowGroup(id: "main") {
             ContentView()
-                .frame(minWidth: 420, minHeight: 320)
+                .frame(minWidth: 860, minHeight: 520)
         }
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra("Waypo", systemImage: SystemModeController.shared.isRunning
-                     ? "checkmark.shield.fill" : "shield") {
+        MenuBarExtra("Waypo", image: "WaypoMenuBarIcon") {
             MenuBarContent()
         }
     }

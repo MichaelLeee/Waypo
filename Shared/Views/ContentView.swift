@@ -90,6 +90,7 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 16) {
                 statusCard
+                overviewCard
                 if systemMode.isRunning {
                     activityCard
                     DisclosureGroup("Engine Log") {
@@ -164,6 +165,22 @@ struct HomeView: View {
                     .font(.footnote)
                     .foregroundStyle(Palette.neutral)
             }
+        }
+        .modifier(Card())
+    }
+
+    private var overviewCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Overview").font(.headline)
+            LabeledContent("Profile", value: controller.activeProfile?.name ?? "Default")
+            if let server = controller.configuration.servers.first {
+                LabeledContent("Protocol", value: server.transport.capitalized)
+                LabeledContent("Address") {
+                    Text(verbatim: "\(server.host):\(server.port)").textSelection(.enabled)
+                }
+            }
+            LabeledContent("Servers", value: String(controller.configuration.servers.count))
+            LabeledContent("Rules", value: String(controller.configuration.rules.count))
         }
         .modifier(Card())
     }

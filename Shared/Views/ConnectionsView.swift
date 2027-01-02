@@ -53,7 +53,6 @@ struct ConnectionsView: View {
             }
             .navigationTitle("Connections")
 #if os(macOS)
-            .frame(minWidth: 600, minHeight: 420)
             .task {
                 while !Task.isCancelled {
                     proxyConnections = proxy.currentConnections()

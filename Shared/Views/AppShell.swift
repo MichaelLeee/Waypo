@@ -39,6 +39,7 @@ struct AppShell: View {
     var service: ScriptService
     @Binding var selection: TunnelServer.ID?
     @State private var page: AppPage? = .home
+    @State private var importing = false
 
     var body: some View {
 #if os(macOS)
@@ -72,13 +73,36 @@ struct AppShell: View {
             HStack(spacing: 0) {
                 HomeView(controller: controller)
                 Divider()
-                HomeServerList(controller: controller).frame(width: 300)
+                HomeServerList(controller: controller).frame(width: 280)
+            }
+            .toolbar {
+                Button("Import", systemImage: "square.and.arrow.down") { importing = true }
+            }
+            .sheet(isPresented: $importing) {
+                ImportView(controller: controller)
+                    .environment(\.isPage, false)
+                    .panelSize()
             }
 #else
             ServerListView(controller: controller, service: service, selection: $selection,
                            showsConnectionRow: true)
 #endif
-        case .servers: servers
+        case .servers:
+#if os(macOS)
+            HStack(spacing: 0) {
+                servers.frame(width: 340)
+                Divider()
+                if let server = controller.configuration.servers.first(where: { $0.id == selection })
+                    ?? controller.configuration.servers.first {
+                    ServerDetail(controller: controller, server: server)
+                } else {
+                    ContentUnavailableView("No Server", systemImage: "server.rack")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+#else
+            servers
+#endif
         case .rules: RulesView(controller: controller)
         case .activity: ConnectionsView(controller: controller)
         case .profiles: ProfilesPage(controller: controller)
