@@ -13,6 +13,11 @@ public struct TunnelProfile: Codable, Hashable, Sendable, Identifiable {
     /// profile's configuration to the extension — so a stale subscription can
     /// never outlive its profile or reach the tunnel.
     public var subscription: Subscription?
+    /// The rules as the user typed them, with comments and list addresses.
+    public var ruleText: String? = nil
+    /// What the rules looked like when that text was saved, to spot later edits.
+    public var ruleTextResult: String? = nil
+    public var ruleTextDate: Date? = nil
 
     public init(id: UUID = UUID(), name: String,
          configuration: TunnelConfiguration = .empty,

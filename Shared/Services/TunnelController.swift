@@ -367,14 +367,27 @@ final class TunnelController {
 
     // MARK: - Rules
 
-    private var ruleTextKey: String { "ruleText-\(activeProfileID.uuidString)" }
-
-    /// The text last saved, with its comments and list addresses, unless the
-    /// rules were changed elsewhere since.
+    /// The saved text, unless the rules were changed elsewhere since. Then the
+    /// rules win, and the old list addresses are kept as comments.
     func ruleText() -> String {
         let current = RuleText.write(configuration)
-        let saved = UserDefaults.standard.stringArray(forKey: ruleTextKey)
-        return saved?.count == 2 && saved?[1] == current ? saved![0] : current
+        guard let profile = activeProfile, let text = profile.ruleText else { return current }
+        if profile.ruleTextResult == current { return text }
+        let lists = text.components(separatedBy: .newlines)
+            .filter { $0.hasPrefix("RULE-SET") }
+            .map { "# " + $0 }
+        return (lists + [current]).joined(separator: "\n")
+    }
+
+    /// Downloads the lists again once a day, unless the rules were edited
+    /// elsewhere, which a refresh must not undo.
+    func refreshRuleListsIfDue() async {
+        guard let profile = activeProfile, let text = profile.ruleText,
+              text.components(separatedBy: .newlines).contains(where: { $0.hasPrefix("RULE-SET") }),
+              profile.ruleTextResult == RuleText.write(configuration),
+              Date.now.timeIntervalSince(profile.ruleTextDate ?? .distantPast) > 86_400
+        else { return }
+        _ = await saveRuleText(text)
     }
 
     /// All or nothing: any bad line leaves the existing rules in place.
@@ -389,7 +402,12 @@ final class TunnelController {
         let kept = configuration.rules.filter { !RuleText.canWrite($0) }
         configuration.rules = RuleText.merged(parsed.rules) + kept
         configuration.finalPolicy = parsed.finalPolicy ?? .active
-        UserDefaults.standard.set([text, RuleText.write(configuration)], forKey: ruleTextKey)
+        if let index = profiles.firstIndex(where: { $0.id == profile }) {
+            profiles[index].ruleText = text
+            profiles[index].ruleTextResult = RuleText.write(configuration)
+            profiles[index].ruleTextDate = .now
+            profiles[index].configuration = configuration
+        }
         save()
         return (true, "Saved \(parsed.rules.count) rules. Skipped \(expanded.skipped) unsupported list lines.")
     }
@@ -779,9 +797,11 @@ final class TunnelController {
         let set = try Backup.open(data, password: password)
         persist()
         for profile in set.profiles {
-            profiles.append(TunnelProfile(name: uniqueProfileName(profile.name),
-                                          configuration: profile.configuration,
-                                          subscription: profile.subscription))
+            // Restored text is shown only if it still matches its rules.
+            var copy = profile
+            copy.id = UUID()
+            copy.name = uniqueProfileName(profile.name)
+            profiles.append(copy)
         }
         save()
         return set.profiles.count

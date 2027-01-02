@@ -1287,3 +1287,21 @@ struct BackupTests {
         #expect(throws: (any Error).self) { try Backup.open(data, password: "wrong password") }
     }
 }
+
+@Suite
+struct SavedRuleTextTests {
+    @Test
+    @MainActor
+    func commentsSurviveAndListAddressesAreNotLost() async throws {
+        let suite = "test.waypo.ruletext"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let controller = TunnelController(store: TunnelStore(suiteName: suite))
+        controller.reloadProfiles()
+        let text = "# mine\nDOMAIN,a.example,DIRECT\nFINAL,PROXY"
+
+        #expect(await controller.saveRuleText(text).saved)
+        #expect(controller.ruleText() == text)
+    }
+}

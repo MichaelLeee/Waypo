@@ -27,6 +27,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SystemModeController.shared.restoreProxies()
         keepEngineCurrent()
         Task { @MainActor in
+            while !Task.isCancelled {
+                // Due at most daily; checked hourly so a sleeping Mac catches up.
+                try? await Task.sleep(for: .seconds(60))
+                await TunnelController.shared.refreshRuleListsIfDue()
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
+        Task { @MainActor in
             await FailoverMonitor.run(controller: .shared, mode: .shared)
         }
     }
