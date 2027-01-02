@@ -49,6 +49,7 @@ struct HomeView: View {
     @AppStorage("routingMode") private var routing = RoutingMode.rules
     @State private var testResult = ""
     @State private var log = ""
+    @State private var recent: [EngineConnection] = []
 
     var body: some View {
         VStack(spacing: 16) {
@@ -80,19 +81,54 @@ struct HomeView: View {
     }
 
     private var proxy: some View {
-        VStack(spacing: 12) {
-            Spacer()
-            Image(systemName: systemMode.isRunning ? "checkmark.shield.fill" : "shield")
-                .font(.system(size: 56))
-                .foregroundStyle(systemMode.isRunning ? Palette.positive : Palette.neutral)
-            Text(systemMode.isRunning ? "Connected" : "Not connected")
-                .font(.title2.bold())
-            if let server = controller.configuration.servers.first {
-                Text(verbatim: "\(server.name) · \(server.host):\(server.port)")
-                    .foregroundStyle(Palette.neutral)
-            } else {
-                Text("Add or import a server to begin.")
-                    .foregroundStyle(Palette.neutral)
+        ScrollView {
+            VStack(spacing: 16) {
+                statusCard
+                if systemMode.isRunning {
+                    activityCard
+                    DisclosureGroup("Engine Log") {
+                        Button("Refresh") { log = systemMode.engineLog() }
+                        ScrollView {
+                            Text(verbatim: log)
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(height: 160)
+                    }
+                    .modifier(Card())
+                }
+            }
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
+        }
+        .task(id: systemMode.isRunning) {
+            while systemMode.isRunning, !Task.isCancelled {
+                recent = Array(systemMode.currentConnections().suffix(5))
+                try? await Task.sleep(for: .seconds(1))
+            }
+            recent = []
+        }
+    }
+
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(systemMode.isRunning ? "Connected" : "Not connected")
+                        .font(.title.bold())
+                        .foregroundStyle(systemMode.isRunning ? Palette.positive : Color.primary)
+                    Text(controller.configuration.servers.first?.name ?? "Add or import a server to begin.")
+                        .foregroundStyle(Palette.neutral)
+                }
+                Spacer()
+                Button(systemMode.isRunning ? "Stop" : "Start") {
+                    systemMode.toggle(configuration: routing.apply(to: controller.configuration))
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.extraLarge)
+                .disabled(systemMode.isBusy || controller.configuration.servers.isEmpty)
             }
             Picker("Routing", selection: $routing) {
                 Text("Rules").tag(RoutingMode.rules)
@@ -101,42 +137,48 @@ struct HomeView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 260)
             .disabled(systemMode.isBusy)
-            Button(systemMode.isRunning ? "Stop" : "Start") {
-                systemMode.toggle(configuration: routing.apply(to: controller.configuration))
+            if systemMode.isRunning {
+                HStack {
+                    if let traffic = systemMode.traffic {
+                        Text("↓ \(bytes(traffic.bytesIn))   ↑ \(bytes(traffic.bytesOut))")
+                            .monospacedDigit()
+                    }
+                    Spacer()
+                    Button("Test Connection") { Task { await testConnection() } }
+                }
+                if !testResult.isEmpty {
+                    Text(testResult).font(.footnote).textSelection(.enabled)
+                }
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(systemMode.isBusy || controller.configuration.servers.isEmpty)
             if let error = systemMode.lastError {
-                ErrorText(error, alignment: .center)
+                ErrorText(error, alignment: .leading)
                 Text(hint(for: error))
                     .font(.footnote)
                     .foregroundStyle(Palette.neutral)
-            } else if systemMode.isRunning, let traffic = systemMode.traffic {
-                Text("\(bytes(traffic.bytesIn)) in · \(bytes(traffic.bytesOut)) out")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(Palette.neutral)
             }
-            if systemMode.isRunning {
-                Button("Test Connection") { Task { await testConnection() } }
-                Text(testResult)
-                    .font(.footnote)
-                    .textSelection(.enabled)
-                DisclosureGroup("Engine Log") {
-                    Button("Refresh") { log = systemMode.engineLog() }
-                    ScrollView {
-                        Text(verbatim: log)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(height: 160)
-                }
-            }
-            Spacer()
         }
+        .modifier(Card())
+    }
+
+    private var activityCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Recent Activity").font(.headline)
+            if recent.isEmpty {
+                Text("Nothing yet.").foregroundStyle(Palette.neutral)
+            }
+            ForEach(recent) { connection in
+                HStack {
+                    Text(verbatim: connection.domain.flatMap { $0.isEmpty ? nil : $0 } ?? connection.destination)
+                        .lineLimit(1)
+                    Spacer()
+                    Text(verbatim: connection.outbound)
+                        .foregroundStyle(Palette.neutral)
+                }
+                .font(.callout)
+            }
+        }
+        .modifier(Card())
     }
 
     /// One request through the local listener, so a dead server is visible.
@@ -170,6 +212,68 @@ struct HomeView: View {
 
     private func bytes(_ count: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .binary)
+    }
+}
+
+/// One rounded panel on the Home screen.
+private struct Card: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background.secondary, in: .rect(cornerRadius: 14))
+    }
+}
+
+/// Servers by name, so choosing one moves the checkmark and nothing else.
+struct HomeServerList: View {
+    var controller: TunnelController
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(controller.configuration.servers.sorted {
+                    $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }) { server in
+                    row(server)
+                }
+            } header: {
+                HStack {
+                    Text("Servers")
+                    Spacer()
+                    Button("Test All") { Task { await controller.checkAllLatencies() } }
+                        .disabled(controller.isTestingLatency)
+                }
+            }
+        }
+    }
+
+    private func row(_ server: TunnelServer) -> some View {
+        let active = server.id == controller.configuration.servers.first?.id
+        return Button {
+            controller.setActiveServer(server.id)
+        } label: {
+            HStack {
+                Image(systemName: "checkmark")
+                    .foregroundStyle(Palette.accent)
+                    .opacity(active ? 1 : 0)
+                VStack(alignment: .leading) {
+                    Text(server.name)
+                    Text(server.transport.capitalized)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.neutral)
+                }
+                Spacer()
+                if let latency = controller.latencies[server.id] {
+                    Text(latency < 0 ? "failed" : LatencyLevel.label(milliseconds: latency))
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(LatencyLevel(milliseconds: latency).color)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 #endif

@@ -72,7 +72,7 @@ struct AppShell: View {
             HStack(spacing: 0) {
                 HomeView(controller: controller)
                 Divider()
-                servers.frame(width: 320)
+                HomeServerList(controller: controller).frame(width: 300)
             }
 #else
             ServerListView(controller: controller, service: service, selection: $selection,
