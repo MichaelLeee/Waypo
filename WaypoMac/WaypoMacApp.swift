@@ -6,18 +6,26 @@ struct WaypoMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             ContentView()
                 .frame(minWidth: 420, minHeight: 320)
         }
         .windowResizability(.contentMinSize)
+
+        MenuBarExtra("Waypo", systemImage: SystemModeController.shared.isRunning
+                     ? "checkmark.shield.fill" : "shield") {
+            MenuBarContent()
+        }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    static var lastRouting = AppDelegate.routing
+
     /// Settings left behind by a crash or a forced quit.
     func applicationDidFinishLaunching(_ notification: Notification) {
         SystemModeController.shared.restoreProxies()
+        keepEngineCurrent()
     }
 
     /// Quitting ends the in-process engine, so the proxies must be restored first.

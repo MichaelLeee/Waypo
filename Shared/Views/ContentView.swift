@@ -12,7 +12,12 @@ struct ContentView: View {
     /// path as a tap in the list. Both live for the life of the window, so a
     /// schedule is never rebuilt under a running run.
     init() {
+#if os(macOS)
+        // The window and the menu bar must act on the same state.
+        let controller = TunnelController.shared
+#else
         let controller = TunnelController()
+#endif
         _controller = State(initialValue: controller)
         _service = State(initialValue: ScriptService.live(controller: controller))
     }
@@ -40,6 +45,10 @@ struct ContentView: View {
 }
 
 #if os(macOS)
+extension TunnelController {
+    static let shared = TunnelController()
+}
+
 /// The Mac's one place to connect. System proxy needs no paid membership;
 /// the VPN tunnel does.
 struct HomeView: View {
@@ -74,10 +83,6 @@ struct HomeView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Mode, rule and server changes all take effect at once.
-        .onChange(of: routing.apply(to: controller.configuration)) { _, next in
-            Task { await systemMode.reload(next) }
-        }
     }
 
     private var proxy: some View {
