@@ -79,3 +79,25 @@ extension AppDelegate {
         UserDefaults.standard.string(forKey: "routingMode").flatMap(RoutingMode.init) ?? .rules
     }
 }
+
+/// Gray while idle, full strength while traffic goes through the app.
+struct MenuBarIcon: View {
+    private let systemMode = SystemModeController.shared
+
+    var body: some View {
+        Image(nsImage: Self.image(active: systemMode.isRunning))
+            .accessibilityLabel(systemMode.isRunning ? "Waypo, connected" : "Waypo, not connected")
+    }
+
+    /// The menu bar ignores view modifiers such as opacity, so the fading is
+    /// drawn into the image. A template image keeps its alpha.
+    private static func image(active: Bool) -> NSImage {
+        let base = NSImage(named: "WaypoMenuBarIcon") ?? NSImage()
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            base.draw(in: rect, from: .zero, operation: .sourceOver, fraction: active ? 1 : 0.4)
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+}

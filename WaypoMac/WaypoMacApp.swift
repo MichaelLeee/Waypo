@@ -12,8 +12,10 @@ struct WaypoMacApp: App {
         }
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra("Waypo", image: "WaypoMenuBarIcon") {
+        MenuBarExtra {
             MenuBarContent()
+        } label: {
+            MenuBarIcon()
         }
     }
 }
