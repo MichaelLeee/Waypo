@@ -59,6 +59,7 @@ struct HomeView: View {
     @State private var testResult = ""
     @State private var log = ""
     @State private var recent: [EngineConnection] = []
+    @AppStorage("autoSwitch") private var autoSwitch = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -143,6 +144,7 @@ struct HomeView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .disabled(systemMode.isBusy)
+            Toggle("Switch server automatically if it fails", isOn: $autoSwitch)
             if systemMode.isRunning {
                 HStack {
                     if let traffic = systemMode.traffic {

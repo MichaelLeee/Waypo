@@ -7,6 +7,7 @@ struct MenuBarContent: View {
     private let controller = TunnelController.shared
     private let systemMode = SystemModeController.shared
     @AppStorage("routingMode") private var routing = RoutingMode.rules
+    @AppStorage("autoSwitch") private var autoSwitch = false
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -24,6 +25,7 @@ struct MenuBarContent: View {
             Text("Global").tag(RoutingMode.global)
             Text("Direct").tag(RoutingMode.direct)
         }
+        Toggle("Switch Server on Failure", isOn: $autoSwitch)
         Menu("Server") {
             ForEach(controller.configuration.servers.sorted {
                 $0.name.localizedStandardCompare($1.name) == .orderedAscending

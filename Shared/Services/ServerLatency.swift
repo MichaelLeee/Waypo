@@ -38,10 +38,14 @@ enum ServerLatency {
         }
         return await withCheckedContinuation { continuation in
             let finisher = Finisher { continuation.resume(returning: $0) }
+            // Measure the path to the server itself, not through a system proxy,
+            // which may be this app pointing at a dead server.
+            let parameters = NWParameters.tcp
+            parameters.preferNoProxies = true
             let connection = NWConnection(
                 host: NWEndpoint.Host(host),
                 port: endpointPort,
-                using: .tcp
+                using: parameters
             )
             nonisolated(unsafe) let connectionForHandler = connection
             let start = DispatchTime.now()

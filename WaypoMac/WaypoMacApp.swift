@@ -26,6 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         SystemModeController.shared.restoreProxies()
         keepEngineCurrent()
+        Task { @MainActor in
+            await FailoverMonitor.run(controller: .shared, mode: .shared)
+        }
     }
 
     /// Quitting ends the in-process engine, so the proxies must be restored first.

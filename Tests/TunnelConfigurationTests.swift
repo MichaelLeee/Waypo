@@ -1261,3 +1261,16 @@ struct RuleTextRoundTripTests {
             == "DOMAIN,t.example,REJECT\nDOMAIN-SUFFIX,ads.example,REJECT\nFINAL,PROXY")
     }
 }
+
+@Suite
+struct FailoverTests {
+    @Test
+    func picksTheFastestServerThatHasNotFailed() {
+        let servers = ["a", "b", "c"].map { TunnelServer(name: $0, host: "\($0).example.com", port: 443) }
+        let latencies = [servers[0].id: 10.0, servers[1].id: 90.0, servers[2].id: 40.0]
+
+        let next = Failover.replacement(in: servers, latencies: latencies, failed: [servers[0].id])
+
+        #expect(next == servers[2].id)
+    }
+}
