@@ -269,15 +269,7 @@ struct ServerListView: View {
             } label: {
                 Label("Import", systemImage: "square.and.arrow.down")
             }
-#if os(macOS)
-            // Nine buttons do not fit a window toolbar, so the panel screens
-            // live behind one menu.
-            Menu {
-                panelsMenuItems
-            } label: {
-                Label("Panels", systemImage: "ellipsis.circle")
-            }
-#else
+#if !os(macOS)
             Button {
                 showingGroups = true
             } label: {
@@ -315,40 +307,6 @@ struct ServerListView: View {
                 Label("Test Latency", systemImage: "antenna.radiowaves.left.and.right")
             }
             .disabled(controller.isTestingLatency)
-        }
-    }
-
-    @ViewBuilder
-    private var panelsMenuItems: some View {
-        Button {
-            showingGroups = true
-        } label: {
-            Label("Groups", systemImage: "rectangle.stack")
-        }
-        Button {
-            showingConnections = true
-        } label: {
-            Label("Connections", systemImage: "point.3.connected.trianglepath.dotted")
-        }
-        Button {
-            showingDNS = true
-        } label: {
-            Label("DNS", systemImage: "arrow.triangle.branch")
-        }
-        Button {
-            showingRules = true
-        } label: {
-            Label("Rules", systemImage: "arrow.3.trianglepath")
-        }
-        Button {
-            showingLogs = true
-        } label: {
-            Label("Engine Logs", systemImage: "doc.text")
-        }
-        Button {
-            showingScripts = true
-        } label: {
-            Label("Scripts", systemImage: "curlybraces")
         }
     }
 }

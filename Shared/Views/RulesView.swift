@@ -33,7 +33,7 @@ struct RulesView: View {
             .inlineTitleOnIOS()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    DoneButton()
                 }
                 ToolbarItem {
                     Button("Edit as Text") { pasting = true }

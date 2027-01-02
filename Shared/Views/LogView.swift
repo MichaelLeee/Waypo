@@ -23,7 +23,7 @@ struct LogView: View {
                 .inlineTitleOnIOS()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") { dismiss() }
+                        DoneButton()
                     }
                     ToolbarItemGroup(placement: .primaryAction) {
                         Button {

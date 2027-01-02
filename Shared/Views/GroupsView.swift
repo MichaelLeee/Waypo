@@ -26,7 +26,7 @@ struct GroupsView: View {
             .inlineTitleOnIOS()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    DoneButton()
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {

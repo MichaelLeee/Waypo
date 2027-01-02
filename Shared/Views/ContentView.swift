@@ -18,21 +18,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        Group {
-#if os(macOS)
-            NavigationSplitView {
-                ServerListView(controller: controller, service: service, selection: $selection)
-                    .navigationSplitViewColumnWidth(min: 220, ideal: 260)
-                    .navigationTitle("Waypo")
-            } detail: {
-                HomeView(controller: controller)
-            }
-#else
-            ServerListView(controller: controller, service: service, selection: $selection,
-                           showsConnectionRow: true)
-                .navigationTitle("Waypo")
-#endif
-        }
+        AppShell(controller: controller, service: service, selection: $selection)
         .tint(Palette.accent)
         .task {
             await controller.refresh()
