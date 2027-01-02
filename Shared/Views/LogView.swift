@@ -94,6 +94,14 @@ struct LogView: View {
     private func load() async {
         isLoading = true
         defer { isLoading = false }
+#if os(macOS)
+        // System proxy mode runs its own engine in the app.
+        if SystemModeController.shared.isRunning {
+            logs = SystemModeController.shared.engineLog()
+            fetchFailed = false
+            return
+        }
+#endif
         if let fetched = await controller.fetchEngineLogs() {
             logs = fetched
             fetchFailed = false

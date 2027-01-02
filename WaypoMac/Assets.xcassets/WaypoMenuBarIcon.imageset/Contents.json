@@ -1,17 +1,17 @@
 {
   "images": [
     {
-      "filename": "WaypoMenuBarIcon-1x.png",
+      "filename": "WaypoMenuBarIcon-18.png",
       "idiom": "universal",
       "scale": "1x"
     },
     {
-      "filename": "WaypoMenuBarIcon-2x.png",
+      "filename": "WaypoMenuBarIcon-36.png",
       "idiom": "universal",
       "scale": "2x"
     },
     {
-      "filename": "WaypoMenuBarIcon-3x.png",
+      "filename": "WaypoMenuBarIcon-54.png",
       "idiom": "universal",
       "scale": "3x"
     }

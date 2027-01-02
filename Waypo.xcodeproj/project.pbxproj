@@ -233,7 +233,6 @@
 			children = (
 				4CB32162304F20D6003DEFBC /* WidgetKit.framework */,
 				4CB32164304F20D6003DEFBC /* SwiftUI.framework */,
-				FB23359530E60DBB0080A778 /* Waypo.icon */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -242,6 +241,7 @@
 			isa = PBXGroup;
 			children = (
 				4CB32177304F212C003DEFBC /* WaypoWidgetExtension.entitlements */,
+				FB23359530E60DBB0080A778 /* Waypo.icon */,
 				AA0000000000000000000004 /* Shared */,
 				AA0000000000000000000005 /* Waypo */,
 				AA0000000000000000000006 /* WaypoMac */,

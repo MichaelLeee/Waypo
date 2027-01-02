@@ -94,7 +94,7 @@ struct MenuBarIcon: View {
     private static func image(active: Bool) -> NSImage {
         let base = NSImage(named: "WaypoMenuBarIcon") ?? NSImage()
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            base.draw(in: rect, from: .zero, operation: .sourceOver, fraction: active ? 1 : 0.4)
+            base.draw(in: rect.insetBy(dx: 1, dy: 1), from: .zero, operation: .sourceOver, fraction: active ? 1 : 0.4)
             return true
         }
         image.isTemplate = true

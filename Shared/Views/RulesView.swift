@@ -199,13 +199,13 @@ private struct RuleRow: View {
     }
 
     private var matchSummary: String {
-        var parts: [String] = []
-        if !rule.domains.isEmpty { parts.append("\(rule.domains.count) domain\(rule.domains.count == 1 ? "" : "s")") }
-        if !rule.domainSuffixes.isEmpty { parts.append("\(rule.domainSuffixes.count) suffix\(rule.domainSuffixes.count == 1 ? "" : "es")") }
-        if !rule.domainKeywords.isEmpty { parts.append("\(rule.domainKeywords.count) keyword\(rule.domainKeywords.count == 1 ? "" : "s")") }
-        if !rule.ipCIDRs.isEmpty { parts.append("\(rule.ipCIDRs.count) network\(rule.ipCIDRs.count == 1 ? "" : "s")") }
-        if !rule.ports.isEmpty { parts.append("\(rule.ports.count) port\(rule.ports.count == 1 ? "" : "s")") }
-        if !rule.ruleSetTags.isEmpty { parts.append("\(rule.ruleSetTags.count) set\(rule.ruleSetTags.count == 1 ? "" : "s")") }
+        // The first few values say more than a count of them.
+        var values = rule.domains + rule.domainSuffixes + rule.domainKeywords.map { "*\($0)*" }
+        values += rule.ipCIDRs
+        values += rule.ports.map { "port \($0)" }
+        values += rule.ruleSetTags
+        var parts = Array(values.prefix(3))
+        if values.count > 3 { parts.append("+\(values.count - 3) more") }
         return (rule.invert ? "not " : "") + parts.joined(separator: ", ")
     }
 
